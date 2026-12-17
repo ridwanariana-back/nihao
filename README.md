@@ -27,7 +27,7 @@ Variables (produksi). **Jangan commit nilai asli.**
 | `GOOGLE_CLIENT_ID` | OAuth client ID dari Google Cloud Console |
 | `GOOGLE_CLIENT_SECRET` | OAuth client secret |
 | `AUTH_SECRET` | Secret Auth.js — generate: `npx auth secret` |
-| `AUTH_URL` | URL publik aplikasi, mis. `https://nihao.vercel.app` (lokal: `http://localhost:3000`). Wajib di produksi agar Auth.js mengenali host. |
+| `AUTH_URL` | URL publik aplikasi, mis. `https://nihao-mocha.vercel.app` (lokal: `http://localhost:3000`). Wajib di produksi agar Auth.js mengenali host. |
 | `BLOB_READ_WRITE_TOKEN` | Token Vercel Blob (otomatis ada saat Blob store dihubungkan ke proyek) |
 
 ## Redirect URI Google (WAJIB ditambahkan)
@@ -36,7 +36,7 @@ Di Google Cloud Console → APIs & Services → Credentials → OAuth client →
 **Authorized redirect URIs**, tambahkan:
 
 ```
-https://nihao.vercel.app/api/auth/callback/google
+https://nihao-mocha.vercel.app/api/auth/callback/google
 http://localhost:3000/api/auth/callback/google
 ```
 

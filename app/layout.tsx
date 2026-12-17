@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://nihao.vercel.app"),
+  metadataBase: new URL("https://nihao-mocha.vercel.app"),
   title: "Nihao — Belajar Bahasa Mandarin HSK 1–6",
   description:
     "Belajar Bahasa Mandarin HSK 1–6 dengan 4.991 kata, kamus, flashcard, latihan soal, dan latihan pelafalan. Gratis, berbahasa Indonesia.",
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "id_ID",
-    url: "https://nihao.vercel.app",
+    url: "https://nihao-mocha.vercel.app",
     siteName: "Nihao Mandarin",
     title: "Nihao — Belajar Bahasa Mandarin HSK 1–6",
     description:
@@ -62,7 +62,7 @@ const jsonLd = {
     {
       "@type": "WebSite",
       name: "Nihao Mandarin",
-      url: "https://nihao.vercel.app",
+      url: "https://nihao-mocha.vercel.app",
       inLanguage: "id",
       description: "Belajar Bahasa Mandarin HSK 1–6, berbahasa Indonesia.",
     },
@@ -71,7 +71,7 @@ const jsonLd = {
       name: "Belajar Bahasa Mandarin HSK 1–6",
       description:
         "Kursus mandiri Bahasa Mandarin HSK 1–6: 4.991 kata, kamus, flashcard, latihan soal, dan latihan pelafalan.",
-      provider: { "@type": "Organization", name: "Nihao Mandarin", url: "https://nihao.vercel.app" },
+      provider: { "@type": "Organization", name: "Nihao Mandarin", url: "https://nihao-mocha.vercel.app" },
       inLanguage: "id",
       isAccessibleForFree: true,
     },

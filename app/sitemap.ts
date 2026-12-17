@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://nihao.vercel.app";
+  const base = "https://nihao-mocha.vercel.app";
   const pages = ["/", "/kamus", "/belajar", "/latihan", "/pelafalan", "/profil", "/login"];
   return pages.map((p) => ({
     url: `${base}${p}`,
