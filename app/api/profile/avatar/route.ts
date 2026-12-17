@@ -5,11 +5,19 @@ import { EMPTY_PROGRESS, type UserProgress } from "@/lib/progress";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
+// Foto avatar harus BISA diakses publik (ditampilkan di header), jadi disimpan
+// di store Blob publik (nihao-word-images), BUKAN di store privat progres:
+// Vercel Blob melarang put public di store privat dan put private di store publik.
+const IMAGES_TOKEN = process.env.BLOB_IMAGES_READ_WRITE_TOKEN;
+
 export async function POST(req: Request) {
   const session = await auth();
   const sub = (session?.user as { id?: string } | undefined)?.id;
   if (!session || !sub) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!IMAGES_TOKEN) {
+    return NextResponse.json({ error: "Token Blob gambar belum dikonfigurasi." }, { status: 500 });
   }
 
   const form = await req.formData();
@@ -44,12 +52,13 @@ export async function POST(req: Request) {
       access: "public",
       contentType: file.type,
       addRandomSuffix: false,
+      token: IMAGES_TOKEN,
     });
 
     // Hapus foto lama dari Blob (replace, jangan menumpuk)
     if (oldAvatar && oldAvatar !== blob.url) {
       try {
-        await del(oldAvatar);
+        await del(oldAvatar, { token: IMAGES_TOKEN });
       } catch {
         // Foto lama mungkin sudah tidak ada — lanjutkan
       }
