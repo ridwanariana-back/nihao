@@ -5,14 +5,28 @@ export interface Example {
   t: string;
   p: string;
   i: string;
+  ie?: string;
 }
 
 export interface Word {
   h: string;
   p: string;
   m: string;
+  e: string;
   l: number;
   s?: Example;
+}
+
+export type LearnLang = "en" | "id";
+
+/** Arti kata mengikuti bahasa aktif: EN -> arti Inggris, ID -> arti Indonesia. */
+export function wordMeaning(w: Word, lang: LearnLang): string {
+  return lang === "en" ? w.e || w.m : w.m;
+}
+
+/** Terjemahan contoh kalimat mengikuti bahasa aktif. */
+export function sentenceMeaning(s: Example, lang: LearnLang): string {
+  return lang === "en" ? s.ie ?? s.i : s.i;
 }
 
 export const VOCAB: Word[] = vocabData as Word[];
@@ -169,6 +183,7 @@ export function searchWords(query: string, level: number | null): Word[] {
     if (w.h.includes(q)) return true;
     if (normalizePinyin(w.p).includes(qNorm) && qNorm.length > 0) return true;
     if (w.m.toLowerCase().includes(qLower)) return true;
+    if (w.e.toLowerCase().includes(qLower)) return true;
     return false;
   });
 }

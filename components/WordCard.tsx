@@ -1,7 +1,7 @@
 "use client";
 
 import { speak } from "@/lib/speech";
-import { wordImage, type Word } from "@/lib/vocab";
+import { sentenceMeaning, wordImage, wordMeaning, type Word } from "@/lib/vocab";
 import { useProgress } from "@/lib/progress";
 import { fmt, useLang } from "@/lib/i18n";
 
@@ -47,7 +47,7 @@ export function WordImage({ hanzi, size = "md" }: { hanzi: string; size?: "md" |
 
 export default function WordCard({ word }: { word: Word }) {
   const { progress, toggleMemorized } = useProgress();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const memorized = progress.memorized.includes(word.h);
 
   return (
@@ -56,7 +56,7 @@ export default function WordCard({ word }: { word: Word }) {
         <div>
           <div className="text-4xl font-bold leading-tight text-stone-900">{word.h}</div>
           <div className="mt-1 text-base text-red-700">{word.p}</div>
-          <div className="mt-1 text-stone-700">{word.m}</div>
+          <div className="mt-1 text-stone-700">{wordMeaning(word, lang)}</div>
           <span className="mt-2 inline-block rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">
             HSK {word.l}
           </span>
@@ -82,7 +82,7 @@ export default function WordCard({ word }: { word: Word }) {
         <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm">
           <div className="text-base font-medium text-stone-800">{word.s.t}</div>
           <div className="text-red-700">{word.s.p}</div>
-          <div className="text-stone-600">{word.s.i}</div>
+          <div className="text-stone-600">{sentenceMeaning(word.s, lang)}</div>
           <div className="mt-2">
             <SpeakButton text={word.s.t} label={t.kamus.listenSentence} />
           </div>

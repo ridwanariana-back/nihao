@@ -6,7 +6,9 @@ import { notFound, useParams } from "next/navigation";
 import {
   distractors,
   shuffle,
+  wordMeaning,
   wordsByLevel,
+  type LearnLang,
   type Word,
 } from "@/lib/vocab";
 import { speak } from "@/lib/speech";
@@ -33,12 +35,12 @@ interface Question {
   playOnShow?: boolean;
 }
 
-function buildQuestions(mode: Mode, pool: Word[], listenPrompt: string): Question[] {
+function buildQuestions(mode: Mode, pool: Word[], listenPrompt: string, lang: LearnLang): Question[] {
   const picked = shuffle(pool).slice(0, 10);
   return picked.map((w) => {
     if (mode === "arti") {
-      const wrong = distractors(w, 3, pool).map((d) => d.m);
-      return { word: w, prompt: w.h, options: shuffle([w.m, ...wrong]), answer: w.m };
+      const wrong = distractors(w, 3, pool).map((d) => wordMeaning(d, lang));
+      return { word: w, prompt: w.h, options: shuffle([wordMeaning(w, lang), ...wrong]), answer: wordMeaning(w, lang) };
     }
     if (mode === "pinyin") {
       const wrong = distractors(w, 3, pool).map((d) => d.p);
@@ -49,7 +51,7 @@ function buildQuestions(mode: Mode, pool: Word[], listenPrompt: string): Questio
       return { word: w, prompt: listenPrompt, options: shuffle([w.h, ...wrong]), answer: w.h, playOnShow: true };
     }
     const wrong = distractors(w, 3, pool).map((d) => d.h);
-    return { word: w, prompt: w.m, promptSub: w.p, options: shuffle([w.h, ...wrong]), answer: w.h };
+    return { word: w, prompt: wordMeaning(w, lang), promptSub: w.p, options: shuffle([w.h, ...wrong]), answer: w.h };
   });
 }
 
@@ -57,13 +59,25 @@ export default function LatihanLevelPage() {
   const params = useParams();
   const level = Number(params.level);
   const { progress, setBestScore } = useProgress();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [mode, setMode] = useState<Mode | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [qi, setQi] = useState(0);
   const [score, setScore] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+
+  // Soal dibangun dalam bahasa aktif saat sesi dimulai — ganti bahasa di
+  // tengah sesi berarti kembali ke pilihan mode agar soal dibangun ulang.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMode(null);
+    setQuestions([]);
+    setQi(0);
+    setScore(0);
+    setPicked(null);
+    setDone(false);
+  }, [lang]);
 
   const pool = useMemo(
     () => (Number.isInteger(level) && level >= 1 && level <= 6 ? wordsByLevel(level) : []),
@@ -86,7 +100,7 @@ export default function LatihanLevelPage() {
 
   function start(m: Mode) {
     setMode(m);
-    setQuestions(buildQuestions(m, pool, t.latihan.listenPrompt));
+    setQuestions(buildQuestions(m, pool, t.latihan.listenPrompt, lang));
     setQi(0);
     setScore(0);
     setPicked(null);
@@ -276,7 +290,7 @@ export default function LatihanLevelPage() {
                 {fmt(t.latihan.correctAnswer, {
                   h: current.word.h,
                   p: current.word.p,
-                  m: current.word.m,
+                  m: wordMeaning(current.word, lang),
                 })}
               </p>
             )}

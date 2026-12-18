@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
-import { distractors, lessonsForLevel, shuffle, type Word } from "@/lib/vocab";
+import { distractors, lessonsForLevel, sentenceMeaning, shuffle, wordMeaning, type Word } from "@/lib/vocab";
 import { SpeakButton, WordImage } from "@/components/WordCard";
 import { useProgress } from "@/lib/progress";
 import { fmt, useLang } from "@/lib/i18n";
@@ -13,7 +13,7 @@ export default function LessonPage() {
   const level = Number(params.level);
   const lessonNo = Number(params.lesson);
   const { progress, toggleMemorized, markLessonDone, setLastPosition } = useProgress();
-  const { t } = useLang();
+  const { t, lang } = useLang();
 
   const lessons = useMemo(
     () => (Number.isInteger(level) && level >= 1 && level <= 6 ? lessonsForLevel(level) : []),
@@ -35,6 +35,13 @@ export default function LessonPage() {
     if (words.length) setLastPosition({ level, lesson: lessonNo, index: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [level, lessonNo]);
+
+  // Kuis dibangun dalam bahasa aktif saat dimulai — ganti bahasa di tengah
+  // kuis berarti mulai ulang kuisnya agar pilihan jawabannya ikut berubah.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setQuiz(null);
+  }, [lang]);
 
   if (!Number.isInteger(level) || !Number.isInteger(lessonNo) || words.length === 0) {
     notFound();
@@ -60,15 +67,15 @@ export default function LessonPage() {
   function startQuiz() {
     const picked = shuffle(words).slice(0, 5);
     const questions = picked.map((w) => {
-      const wrong = distractors(w, 3, words.length > 4 ? words : words).map((d) => d.m);
-      return { word: w, options: shuffle([w.m, ...wrong]) };
+      const wrong = distractors(w, 3, words.length > 4 ? words : words).map((d) => wordMeaning(d, lang));
+      return { word: w, options: shuffle([wordMeaning(w, lang), ...wrong]) };
     });
     setQuiz({ questions, qi: 0, score: 0, picked: null });
   }
 
   function answerQuiz(choice: string) {
     if (!quiz || quiz.picked !== null) return;
-    const correct = choice === quiz.questions[quiz.qi].word.m;
+    const correct = choice === wordMeaning(quiz.questions[quiz.qi].word, lang);
     setQuiz({ ...quiz, picked: choice, score: quiz.score + (correct ? 1 : 0) });
   }
 
@@ -98,7 +105,7 @@ export default function LessonPage() {
           <p className="mt-2 text-sm text-stone-500">{t.lesson.whatMeans}</p>
           <div className="mt-5 grid gap-2">
             {q.options.map((opt) => {
-              const isCorrect = opt === q.word.m;
+              const isCorrect = opt === wordMeaning(q.word, lang);
               const isPicked = quiz.picked === opt;
               return (
                 <button
@@ -204,7 +211,7 @@ export default function LessonPage() {
           <>
             <div className="text-5xl font-bold text-stone-900">{word.h}</div>
             <div className="mt-2 text-2xl text-red-700">{word.p}</div>
-            <div className="mt-1 text-xl text-stone-700">{word.m}</div>
+            <div className="mt-1 text-xl text-stone-700">{wordMeaning(word, lang)}</div>
             <div className="mt-4 flex justify-center">
               <WordImage hanzi={word.h} size="lg" />
             </div>
@@ -212,7 +219,7 @@ export default function LessonPage() {
               <div className="mx-auto mt-4 max-w-md rounded-xl bg-amber-50 p-3 text-sm">
                 <div className="text-base font-medium text-stone-800">{word.s.t}</div>
                 <div className="text-red-700">{word.s.p}</div>
-                <div className="text-stone-600">{word.s.i}</div>
+                <div className="text-stone-600">{sentenceMeaning(word.s, lang)}</div>
               </div>
             )}
           </>

@@ -9,6 +9,7 @@ import {
   normalizeHeard,
   normalizePinyin,
   shuffle,
+  wordMeaning,
   wordsByLevel,
   type Word,
 } from "@/lib/vocab";
@@ -29,7 +30,7 @@ export default function PelafalanLevelPage() {
   const params = useParams();
   const level = Number(params.level);
   const { addPronunciation } = useProgress();
-  const { t } = useLang();
+  const { t, lang } = useLang();
 
   const pool = useMemo(
     () => (Number.isInteger(level) && level >= 1 && level <= 6 ? wordsByLevel(level) : []),
@@ -308,12 +309,6 @@ export default function PelafalanLevelPage() {
         </h1>
       </div>
 
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-relaxed text-stone-700">
-        <p className="font-bold text-stone-900">{t.pelafalan.whyTitle}</p>
-        <p className="mt-1">{t.pelafalan.whyText1}</p>
-        <p className="mt-2">{t.pelafalan.whyText2}</p>
-      </div>
-
       {/* Diagnostik mic */}
       <section className="rounded-2xl border border-red-100 bg-white p-5">
         <h2 className="text-lg font-bold text-stone-900">{t.pelafalan.diagTitle}</h2>
@@ -436,7 +431,7 @@ export default function PelafalanLevelPage() {
             </p>
             <div className="mt-2 text-6xl font-bold">{micTarget.h}</div>
             <div className="mt-1 text-xl text-red-700">{micTarget.p}</div>
-            <div className="text-stone-600">{micTarget.m}</div>
+            <div className="text-stone-600">{wordMeaning(micTarget, lang)}</div>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <button
                 onClick={() => speak(micTarget.h)}
@@ -552,7 +547,7 @@ export default function PelafalanLevelPage() {
             )}
             {noMicMode === "type" && (
               <p className="mt-2 text-sm text-stone-600">
-                {fmt(t.pelafalan.typePrompt, { m: nmQ.word.m })}
+                {fmt(t.pelafalan.typePrompt, { m: wordMeaning(nmQ.word, lang) })}
               </p>
             )}
             {noMicMode !== "type" ? (
@@ -605,7 +600,7 @@ export default function PelafalanLevelPage() {
                   {fmt(t.pelafalan.correctAnswerIs, {
                     h: nmQ.word.h,
                     p: nmQ.word.p,
-                    m: nmQ.word.m,
+                    m: wordMeaning(nmQ.word, lang),
                   })}
                   {noMicMode === "tone" && fmt(t.pelafalan.toneN, { n: nmQ.answer })}
                 </p>

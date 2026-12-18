@@ -80,7 +80,7 @@ const dict = {
     },
     kamus: {
       title: "Dictionary 词典",
-      desc: "Search hanzi, pinyin (no tones needed — e.g. “ni hao”), or Indonesian meaning. Tap 🔊 to listen, ☆ to mark as learned.",
+      desc: "Search hanzi, pinyin (no tones needed — e.g. “ni hao”), or meaning. Tap 🔊 to listen, ☆ to mark as learned.",
       searchPlaceholder: "Search: hanzi, pinyin, or meaning… (e.g. ni hao, apple, 谢谢)",
       all: "All",
       wordsFound: "{n} words found · page {page} of {total}",
@@ -155,7 +155,7 @@ const dict = {
       nextQuestion: "Next question →",
       loadingQuestions: "Loading questions…",
       modeArti: "Guess the Meaning",
-      modeArtiDesc: "See the hanzi, pick its Indonesian meaning.",
+      modeArtiDesc: "See the hanzi, pick its meaning.",
       modePinyin: "Guess the Pinyin",
       modePinyinDesc: "See the hanzi, pick the correct pinyin.",
       modeDengar: "Listen",
@@ -170,11 +170,6 @@ const dict = {
         "Practice your pronunciation with a microphone, or pick a no-mic mode that trains listening and tones. Pick a level to start.",
       startPronunciation: "Start pronunciation →",
       levelTitle: "HSK {level} Pronunciation Practice 发音",
-      whyTitle: "Why did the mic often fail in the old Space?",
-      whyText1:
-        "The old Mandarin Learning Space ran inside an iframe/WebView, so the browser often blocked microphone permission — it doesn't mean your headset is broken. On this Nihao website (a full page, HTTPS), the microphone should work in Chrome on laptop/phone as long as mic permission is granted. If it still fails, check the diagnostics panel below — and you can always practice with the no-mic modes.",
-      whyText2:
-        "Checking uses the browser's speech recognition (Chrome). It needs microphone permission and internet. A slightly off tone sometimes still passes — listen to the example and copy its tone.",
       diagTitle: "Microphone diagnostics",
       supportLabel: "SpeechRecognition support: ",
       checking: "checking…",
@@ -454,11 +449,6 @@ const dict = {
         "Latih pengucapanmu dengan mikrofon, atau pilih mode tanpa mic yang melatih pendengaran dan nada. Pilih level untuk mulai.",
       startPronunciation: "Mulai pelafalan →",
       levelTitle: "Latihan Pelafalan HSK {level} 发音",
-      whyTitle: "Kenapa mic di Space lama sering gagal?",
-      whyText1:
-        "Ruang Belajar Mandarin lama berjalan di dalam iframe/WebView, sehingga izin mikrofon sering diblokir oleh browser — bukan berarti headsetmu rusak. Di web Nihao ini (halaman penuh, HTTPS), mikrofon seharusnya jalan di Chrome laptop/HP asalkan izin mic diberikan. Kalau masih gagal, cek panel diagnostik di bawah — dan kamu tetap bisa berlatih lewat mode tanpa mic.",
-      whyText2:
-        "Pengecekan memakai pengenalan suara di browser (Chrome). Perlu izin mikrofon dan internet. Nada yang kurang tepat kadang tetap lolos — dengarkan contoh suaranya dan tirukan nadanya.",
       diagTitle: "Diagnostik mikrofon",
       supportLabel: "Dukungan SpeechRecognition: ",
       checking: "memeriksa…",
