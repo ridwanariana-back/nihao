@@ -19,9 +19,12 @@ import { fmt, useLang } from "@/lib/i18n";
 
 type NoMicMode = "listen" | "tone" | "type";
 
+/** Status izin mic bertipe — jangan pernah simpan string bahasa di sini. */
+export type MicPermission = "unchecked" | "granted" | "denied" | "prompt";
+
 interface MicDiag {
   supported: boolean | null;
-  permission: string;
+  permission: MicPermission;
   devices: MediaDeviceInfo[];
   error: string | null;
 }
@@ -40,7 +43,7 @@ export default function PelafalanLevelPage() {
   // ---------- Diagnostik mic ----------
   const [diag, setDiag] = useState<MicDiag>({
     supported: null,
-    permission: "belum dicek",
+    permission: "unchecked",
     devices: [],
     error: null,
   });
@@ -65,7 +68,17 @@ export default function PelafalanLevelPage() {
       };
       if (nav.permissions) {
         const res = await nav.permissions.query({ name: "microphone" as PermissionName });
-        setDiag((d) => ({ ...d, permission: res.state }));
+        // Permissions API mengembalikan "granted" | "denied" | "prompt" —
+        // petakan ke state bertipe yang sama (nilai lain -> "unchecked").
+        const mapped: MicPermission =
+          res.state === "granted"
+            ? "granted"
+            : res.state === "denied"
+              ? "denied"
+              : res.state === "prompt"
+                ? "prompt"
+                : "unchecked";
+        setDiag((d) => ({ ...d, permission: mapped }));
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((tr) => tr.stop());
@@ -327,7 +340,9 @@ export default function PelafalanLevelPage() {
               ? t.pelafalan.allowed
               : diag.permission === "denied"
                 ? t.pelafalan.denied
-                : diag.permission}
+                : diag.permission === "prompt"
+                  ? t.pelafalan.prompt
+                  : t.pelafalan.notChecked}
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">

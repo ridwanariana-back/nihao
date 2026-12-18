@@ -89,7 +89,7 @@ export default function Mascot() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const { progress } = useProgress();
-  const { isGuest, guestName } = useGuest();
+  const { isGuest, guestMode, guestName } = useGuest();
   const { t } = useLang();
   const [open, setOpen] = useState(false);
 
@@ -97,6 +97,7 @@ export default function Mascot() {
   // logout) — sebelumnya bubble tetap terbuka karena komponen Mascot
   // hidup di layout dan tidak ter-unmount saat pindah halaman.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (pathname === "/login") setOpen(false);
   }, [pathname]);
 
@@ -107,11 +108,15 @@ export default function Mascot() {
     return () => window.removeEventListener("nihao:logout", close);
   }, []);
 
-  const name =
-    progress.displayName ||
-    session?.user?.name ||
-    (isGuest ? guestName || t.nav.guest : "") ||
-    t.nav.guest;
+  // Tamu menang (temuan B): flag mode tamu aktif -> sapa sebagai tamu,
+  // jangan pakai nama Google walau sesinya kebetulan masih hidup.
+  const guestWins = isGuest && guestMode;
+  const name = guestWins
+    ? progress.displayName || guestName || t.nav.guest
+    : progress.displayName ||
+      session?.user?.name ||
+      (isGuest ? guestName || t.nav.guest : "") ||
+      t.nav.guest;
 
   let message: string;
   if (pathname === "/login") message = t.mascot.login;

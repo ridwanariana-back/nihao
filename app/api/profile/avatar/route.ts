@@ -17,19 +17,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (!IMAGES_TOKEN) {
-    return NextResponse.json({ error: "Token Blob gambar belum dikonfigurasi." }, { status: 500 });
+    // Kode error saja — pesan tampilnya dipetakan client lewat i18n
+    // (profil.avatarErrBlobToken), supaya tidak bocor bahasa Indonesia
+    // saat mode EN.
+    return NextResponse.json({ error: "blob_token_missing" }, { status: 500 });
   }
 
   const form = await req.formData();
   const file = form.get("file");
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: "File gambar tidak ditemukan." }, { status: 400 });
+    return NextResponse.json({ error: "no_file" }, { status: 400 });
   }
   if (!file.type.startsWith("image/")) {
-    return NextResponse.json({ error: "File harus berupa gambar." }, { status: 400 });
+    return NextResponse.json({ error: "not_image" }, { status: 400 });
   }
   if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: "Ukuran foto maksimal 5 MB." }, { status: 400 });
+    return NextResponse.json({ error: "too_big" }, { status: 400 });
   }
 
   try {
@@ -82,10 +85,8 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ url: blob.url });
-  } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Gagal mengunggah foto." },
-      { status: 500 },
-    );
+  } catch {
+    // Jangan bocorkan pesan error server mentah ke client.
+    return NextResponse.json({ error: "upload_failed" }, { status: 500 });
   }
 }

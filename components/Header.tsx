@@ -3,26 +3,33 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { useProgress } from "@/lib/progress";
 import { useGuest } from "@/lib/guest";
+import { isGoogleSessionAlive, signOutVerified } from "@/lib/auth-client";
 import { LanguageSwitch, useLang } from "@/lib/i18n";
 
 export default function Header() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const { progress } = useProgress();
-  const { isGuest, guestName, exitGuest } = useGuest();
+  const { isGuest, guestMode, guestName, exitGuest } = useGuest();
   const { t } = useLang();
   const [loggingOut, setLoggingOut] = useState(false);
 
   const signedIn = !!session || isGuest;
-  const name =
-    progress.displayName ||
-    session?.user?.name ||
-    (isGuest ? guestName || t.nav.guest : "") ||
-    t.nav.guest;
-  const photo = progress.avatarUrl || session?.user?.image || null;
+  // Tamu menang (temuan B): kalau flag mode tamu aktif, jangan tampilkan
+  // nama/foto Google walau sesi Google kebetulan masih hidup.
+  const guestWins = isGuest && guestMode;
+  const name = guestWins
+    ? progress.displayName || guestName || t.nav.guest
+    : progress.displayName ||
+      session?.user?.name ||
+      (isGuest ? guestName || t.nav.guest : "") ||
+      t.nav.guest;
+  const photo = guestWins
+    ? progress.avatarUrl || null
+    : progress.avatarUrl || session?.user?.image || null;
   const isLoginPage = pathname === "/login";
 
   const NAV = [
@@ -46,32 +53,48 @@ export default function Header() {
     // Tutup bubble maskot segera (Mascot mendengarkan event ini, dan juga
     // menutup sendiri saat pathname menjadi /login).
     window.dispatchEvent(new CustomEvent("nihao:logout"));
-    // Pengaman: apa pun yang terjadi, paksa pindah ke /login < 3,5 detik —
+    // Pengaman: apa pun yang terjadi, paksa pindah ke /login < 15 detik —
     // jangan pernah menggantung di header tanpa tombol seperti sebelumnya.
+    // (Diperpanjang dari 3,5 detik karena logout terverifikasi butuh waktu
+    // untuk mengulang signOut + memeriksa sesi; 1100 ms di bawah tetap
+    // MINIMUM tampilnya overlay, bukan batas proses logout.)
     const force = window.setTimeout(() => {
       window.location.assign("/login");
-    }, 3500);
+    }, 15000);
     try {
       // Hapus sesi tamu dulu: exitGuest() membuat signedIn=false sehingga
       // blok nav + tombol Keluar ikut ter-unmount — karena itulah spinner
       // "Logging out..." tidak pernah terlihat. Overlay di bawah ini
       // dirender DI LUAR blok signedIn, jadi tetap tampil sampai redirect.
+      // exitGuest() juga menghapus flag mode tamu (nihao-guest-mode).
       exitGuest();
       if (session) {
-        // signOut tanpa redirect: hanya POST penghapusan sesi (dengan
-        // batas 3 detik), redirect kita yang kendalikan. signOut() dengan
-        // callbackUrl sebelumnya menggantung sampai ~10 detik sebelum
-        // redirect terjadi.
-        await Promise.race([
-          signOut({ redirect: false }),
-          new Promise((resolve) => setTimeout(resolve, 3000)),
-        ]);
+        // LOGOUT TERVERIFIKASI (temuan B): JANGAN redirect sebelum
+        // /api/auth/session terkonfirmasi kosong. signOut lama memakai
+        // Promise.race 3 detik — kalau POST signout lambat (cold start),
+        // race + navigasi membatalkan fetch sebelum server memprosesnya
+        // dan cookie sesi Google tetap hidup. signOutVerified mengulang
+        // signOut (maks 3x, 8 detik/percobaan) sampai sesi hilang.
+        const verified = await signOutVerified();
+        if (!verified) {
+          // Semua percobaan gagal dan sesi MASIH terkonfirmasi hidup:
+          // jangan redirect sementara sesi hidup — lapis flag tamu di
+          // login akan melindungi pilihan Guest berikutnya, tapi di sini
+          // kita beri satu kesempatan terakhir sebelum menyerah ke
+          // force-timeout di atas (yang tetap mengarahkan ke /login
+          // supaya pengguna tidak terjebak selamanya).
+          const alive = await isGoogleSessionAlive();
+          if (alive) {
+            await signOutVerified({ attempts: 1, perAttemptMs: 8000 });
+          }
+        }
       }
     } catch {
       // Abaikan — tetap paksa redirect di finally.
     } finally {
       // TAHAN overlay sampai minimal 1100 ms sejak klik, walau signOut
-      // sudah selesai jauh lebih cepat. Total sampai /login ~1,1–1,5 detik.
+      // sudah selesai jauh lebih cepat. Total sampai /login ~1,1–1,5 detik
+      // bila signOut cepat; lebih lama bila signOut perlu diulang.
       const wait = Math.max(0, 1100 - (Date.now() - startedAt));
       if (wait > 0) {
         await new Promise((resolve) => setTimeout(resolve, wait));

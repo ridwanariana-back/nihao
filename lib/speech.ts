@@ -1,11 +1,20 @@
 /** Web Speech API — TTS Mandarin zh-CN, kecepatan 0.75. */
 
+import { dictFor, type Lang } from "@/lib/i18n";
+
 let zhVoice: SpeechSynthesisVoice | null = null;
 let voiceChecked = false;
 
-export function getZhVoiceNote(): string | null {
+/**
+ * Catatan suara Mandarin perangkat, atau null kalau semuanya beres.
+ * Dead code saat ini (tidak ada pemanggil) — tapi pesannya sekarang
+ * mengikuti bahasa aktif lewat i18n, bukan hardcode Indonesia, supaya
+ * tidak jadi teks bocor kalau suatu hari dipakai lagi.
+ */
+export function getZhVoiceNote(lang: Lang = "id"): string | null {
+  const t = dictFor(lang).speech;
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-    return "Perangkat ini tidak mendukung suara (speechSynthesis).";
+    return t.noVoiceSupport;
   }
   if (!voiceChecked) {
     voiceChecked = true;
@@ -16,7 +25,7 @@ export function getZhVoiceNote(): string | null {
       null;
   }
   if (!zhVoice) {
-    return "Suara Mandarin tidak ditemukan di perangkat ini — coba Chrome di laptop/HP.";
+    return t.noZhVoice;
   }
   return null;
 }

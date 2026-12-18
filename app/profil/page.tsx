@@ -11,7 +11,7 @@ import { fmt, useLang } from "@/lib/i18n";
 export default function ProfilPage() {
   const { data: session } = useSession();
   const { progress, loaded, setProfile, resetProgress, isGuestProgress } = useProgress();
-  const { isGuest, guestName, setGuestName } = useGuest();
+  const { isGuest, guestMode, guestName, setGuestName } = useGuest();
   const { t, lang } = useLang();
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -20,7 +20,9 @@ export default function ProfilPage() {
   const [uploadMsg, setUploadMsg] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const isGuestOnly = isGuest && !session;
+  // Tamu menang (temuan B): flag mode tamu aktif -> perlakukan sebagai
+  // tamu sepenuhnya walau sesi Google kebetulan masih hidup.
+  const isGuestOnly = isGuest && (guestMode || !session);
 
   // Isi field nama sekali saat profil selesai dimuat (nama bisa berubah setelah fetch).
   useEffect(() => {
@@ -33,12 +35,15 @@ export default function ProfilPage() {
     }
   }, [loaded, progress.displayName, session?.user?.name, isGuestOnly, guestName]);
 
-  const displayName =
-    progress.displayName ||
-    session?.user?.name ||
-    (isGuestOnly ? guestName || t.nav.guest : "") ||
-    t.nav.guest;
-  const photo = progress.avatarUrl || session?.user?.image || null;
+  const displayName = isGuestOnly
+    ? progress.displayName || guestName || t.nav.guest
+    : progress.displayName ||
+      session?.user?.name ||
+      (isGuest ? guestName || t.nav.guest : "") ||
+      t.nav.guest;
+  const photo = isGuestOnly
+    ? progress.avatarUrl || null
+    : progress.avatarUrl || session?.user?.image || null;
   const bestScores = Object.entries(progress.bestScores);
 
   function modeName(mode: string): string {
@@ -50,6 +55,7 @@ export default function ProfilPage() {
     if (mode === "listen") return t.pelafalan.listenChoose;
     if (mode === "tone") return t.pelafalan.guessTone;
     if (mode === "type") return t.pelafalan.typePinyin;
+    if (mode === "tanpa-mic") return t.profil.modeNoMic;
     return mode;
   }
 
@@ -73,6 +79,22 @@ export default function ProfilPage() {
     }, 900);
   }
 
+  /** Petakan kode error API avatar ke pesan i18n — jangan tampilkan mentah. */
+  function avatarErrorMessage(code: string): string {
+    switch (code) {
+      case "blob_token_missing":
+        return t.profil.avatarErrBlobToken;
+      case "no_file":
+        return t.profil.avatarErrNoFile;
+      case "not_image":
+        return t.profil.avatarErrNotImage;
+      case "too_big":
+        return t.profil.photoTooBig;
+      default:
+        return t.profil.uploadFailed;
+    }
+  }
+
   async function onAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -91,7 +113,12 @@ export default function ProfilPage() {
       form.append("file", file);
       const res = await fetch("/api/profile/avatar", { method: "POST", body: form });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || t.profil.uploadFailed);
+      if (!res.ok)
+        throw new Error(
+          avatarErrorMessage(
+            typeof data.error === "string" ? data.error : "",
+          ),
+        );
       setProfile({ avatarUrl: data.url });
       setUploadMsg(t.profil.photoUpdated);
     } catch (err) {
@@ -136,7 +163,7 @@ export default function ProfilPage() {
           )}
           <div>
             <div className="text-xl font-bold text-stone-900">{displayName}</div>
-            {session?.user?.email && (
+            {!isGuestOnly && session?.user?.email && (
               <div className="text-sm text-stone-500">{session.user.email}</div>
             )}
             <div className="text-xs text-stone-400">

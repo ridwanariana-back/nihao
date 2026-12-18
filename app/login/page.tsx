@@ -1,22 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { useGuest } from "@/lib/guest";
+import { signOutVerified } from "@/lib/auth-client";
 import { LanguageSwitch, useLang } from "@/lib/i18n";
 
 export default function LoginPage() {
   const { t } = useLang();
-  const { enterGuest } = useGuest();
+  const { data: session } = useSession();
+  const { enterGuest, exitGuest } = useGuest();
   const [guestLoading, setGuestLoading] = useState(false);
   const [guestError, setGuestError] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
-  function continueAsGuest() {
+  async function continueAsGuest() {
     if (guestLoading) return;
     setGuestLoading(true);
     setGuestError(false);
     try {
-      // Set cookie nihao-guest secara sinkron (document.cookie).
+      // Pilihan Guest bersifat OTORITATIF (temuan B): kalau sesi Google
+      // masih aktif, hapus dulu + VERIFIKASI sesi hilang (helper yang sama
+      // dengan Header) SEBELUM set cookie tamu dan navigasi — supaya sesi
+      // Google yang tersisa tidak menindih Guest setelah masuk.
+      if (session) {
+        await signOutVerified();
+      }
+      // Set cookie nihao-guest + flag mode tamu secara sinkron
+      // (document.cookie) lewat enterGuest().
       enterGuest();
     } catch {
       setGuestLoading(false);
@@ -37,6 +48,16 @@ export default function LoginPage() {
     }, 3000);
   }
 
+  function continueWithGoogle() {
+    if (googleLoading) return;
+    setGoogleLoading(true);
+    // Login Google yang bersih: hapus dulu flag mode tamu + cookie tamu
+    // (exitGuest) supaya sesi/progres tamu tidak tercampur dengan akun
+    // Google yang akan masuk.
+    exitGuest();
+    signIn("google", { callbackUrl: "/" });
+  }
+
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-10 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -47,8 +68,9 @@ export default function LoginPage() {
       </div>
       <p className="mt-4 text-stone-600">{t.login.desc}</p>
       <button
-        onClick={() => signIn("google", { callbackUrl: "/" })}
-        className="mt-6 flex items-center gap-3 rounded-full bg-white px-6 py-3 font-semibold text-stone-800 shadow-md ring-1 ring-stone-200 hover:bg-stone-50"
+        onClick={continueWithGoogle}
+        disabled={googleLoading}
+        className="mt-6 flex items-center gap-3 rounded-full bg-white px-6 py-3 font-semibold text-stone-800 shadow-md ring-1 ring-stone-200 hover:bg-stone-50 disabled:cursor-wait disabled:opacity-60"
       >
         <span className="text-xl font-bold">
           <span className="text-blue-500">G</span>

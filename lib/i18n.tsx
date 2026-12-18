@@ -59,6 +59,7 @@ const dict = {
       pronunciationSessions: "pronunciation sessions",
       chooseLevel: "Choose your HSK level",
       startLearningLink: "Start learning →",
+      guestMode: "Guest mode",
       target: "Target:",
       cumulative: "Cumulative: {total} words · {n} lessons",
       aboutHsk: "About HSK 3.0",
@@ -178,6 +179,8 @@ const dict = {
       permissionLabel: "Microphone permission: ",
       allowed: "✅ Allowed",
       denied: "❌ Denied / not yet allowed",
+      notChecked: "not checked yet",
+      prompt: "waiting for permission",
       checkPerm: "Check mic permission & devices",
       testLevel: "🎚 Test sound level (speak to see the meter)",
       stopTest: "⏹ Stop sound test",
@@ -254,6 +257,11 @@ const dict = {
       uploading: "Uploading photo…",
       photoUpdated: "Profile photo updated. The old photo was removed from storage.",
       uploadFailed: "Failed to upload photo.",
+      avatarErrBlobToken:
+        "Profile photo upload is not configured. Please try again later.",
+      avatarErrNoFile: "No image file was found.",
+      avatarErrNotImage: "The file must be an image.",
+      modeNoMic: "No-Mic Test",
       statsTitle: "Study statistics",
       wordsMemorized: "words learned of {total}",
       lessonsDone: "lessons completed",
@@ -292,6 +300,11 @@ const dict = {
     },
     loader: {
       loading: "Loading…",
+    },
+    speech: {
+      noVoiceSupport: "This device does not support voice (speechSynthesis).",
+      noZhVoice:
+        "No Mandarin voice was found on this device — try Chrome on a laptop/phone.",
     },
   },
   id: {
@@ -338,6 +351,7 @@ const dict = {
       pronunciationSessions: "sesi pelafalan",
       chooseLevel: "Pilih level HSK",
       startLearningLink: "Mulai belajar →",
+      guestMode: "Mode tamu",
       target: "Target:",
       cumulative: "Kumulatif: {total} kata · {n} pelajaran",
       aboutHsk: "Tentang HSK 3.0",
@@ -457,6 +471,8 @@ const dict = {
       permissionLabel: "Izin mikrofon: ",
       allowed: "✅ Diizinkan",
       denied: "❌ Ditolak / belum diizinkan",
+      notChecked: "belum dicek",
+      prompt: "menunggu izin",
       checkPerm: "Cek izin & perangkat mic",
       testLevel: "🎚 Tes level suara (bicara untuk melihat meter)",
       stopTest: "⏹ Berhenti tes suara",
@@ -533,6 +549,11 @@ const dict = {
       uploading: "Mengunggah foto…",
       photoUpdated: "Foto profil diperbarui. Foto lama dihapus dari penyimpanan.",
       uploadFailed: "Gagal mengunggah foto.",
+      avatarErrBlobToken:
+        "Unggah foto profil belum dikonfigurasi. Coba lagi nanti.",
+      avatarErrNoFile: "File gambar tidak ditemukan.",
+      avatarErrNotImage: "File harus berupa gambar.",
+      modeNoMic: "Tes Tanpa Mic",
       statsTitle: "Statistik belajar",
       wordsMemorized: "kata hafal dari {total}",
       lessonsDone: "pelajaran selesai",
@@ -572,11 +593,21 @@ const dict = {
     loader: {
       loading: "Memuat…",
     },
+    speech: {
+      noVoiceSupport: "Perangkat ini tidak mendukung suara (speechSynthesis).",
+      noZhVoice:
+        "Suara Mandarin tidak ditemukan di perangkat ini — coba Chrome di laptop/HP.",
+    },
   },
 };
 
 /** Bentuk kamus: EN dan ID berbagi struktur yang sama (string biasa). */
 export type Dict = (typeof dict)["en"];
+
+/** Akses kamus tanpa hook React — untuk helper non-komponen (mis. lib/speech.ts). */
+export function dictFor(lang: Lang): Dict {
+  return dict[lang];
+}
 
 interface LangCtx {
   lang: Lang;

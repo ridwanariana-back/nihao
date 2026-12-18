@@ -90,18 +90,33 @@ const Ctx = createContext<ProgressCtx | null>(null);
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const { data: session, status } = useSession();
-  const { isGuest } = useGuest();
+  const { isGuest, guestMode } = useGuest();
   const [progress, setProgress] = useState<UserProgress>(EMPTY_PROGRESS);
   const [loaded, setLoaded] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isGoogle = status === "authenticated" && !!session?.user;
+  /**
+   * Tamu menang (temuan B, lapis kedua): pengguna secara eksplisit memilih
+   * Guest (flag nihao-guest-mode aktif + cookie tamu ada). Dalam keadaan
+   * ini sesi Google yang tersisa TIDAK boleh menindih: jangan muat progres
+   * Google, jangan simpan ke server, tampilkan sebagai tamu sepenuhnya.
+   */
+  const guestWins = isGuest && guestMode;
 
-  // Muat progres: user Google -> server (/api/progress, Blob privat);
-  // tamu -> localStorage perangkat saja; belum login -> kosong.
+  // Muat progres: tamu (pilihan eksplisit) -> localStorage perangkat saja;
+  // user Google -> server (/api/progress, Blob privat); belum login -> kosong.
   // Tamu TIDAK PERNAH memanggil /api/progress.
   useEffect(() => {
     if (status === "loading") return;
+    if (guestWins) {
+      // Sinkronisasi sekali saat status tamu diketahui: progres tamu hanya
+      // ada di localStorage, jadi harus dibaca setelah mount (bukan saat render).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setProgress(readGuestProgress());
+      setLoaded(true);
+      return;
+    }
     if (isGoogle) {
       let cancelled = false;
       fetch("/api/progress")
@@ -119,17 +134,29 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     if (isGuest) {
       // Sinkronisasi sekali saat status tamu diketahui: progres tamu hanya
       // ada di localStorage, jadi harus dibaca setelah mount (bukan saat render).
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setProgress(readGuestProgress());
       setLoaded(true);
       return;
     }
     setProgress(EMPTY_PROGRESS);
     setLoaded(true);
-  }, [status, isGoogle, isGuest]);
+  }, [status, isGoogle, isGuest, guestWins]);
 
   const scheduleSave = useCallback(
     (next: UserProgress) => {
+      if (guestWins) {
+        // Tamu (pilihan eksplisit): simpan lokal saja, tanpa akses jaringan —
+        // walau sesi Google kebetulan masih hidup.
+        try {
+          window.localStorage.setItem(
+            GUEST_PROGRESS_KEY,
+            JSON.stringify(next),
+          );
+        } catch {
+          // penyimpanan penuh / diblokir — progres sesi tetap di memori
+        }
+        return;
+      }
       if (isGoogle) {
         if (saveTimer.current) clearTimeout(saveTimer.current);
         saveTimer.current = setTimeout(() => {
@@ -153,7 +180,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [isGoogle, isGuest],
+    [isGoogle, isGuest, guestWins],
   );
 
   const update = useCallback(
@@ -171,7 +198,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     () => ({
       progress,
       loaded,
-      isGuestProgress: isGuest && !isGoogle,
+      isGuestProgress: guestWins || (isGuest && !isGoogle),
       toggleMemorized: (hanzi) =>
         update((p) => ({
           ...p,
@@ -203,10 +230,15 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       setLastPosition: (pos) => update((p) => ({ ...p, lastPosition: pos })),
       setProfile: (patch) => update((p) => ({ ...p, ...patch })),
       resetProgress: async () => {
-        if (isGoogle) {
+        if (guestWins) {
+          try {
+            window.localStorage.removeItem(GUEST_PROGRESS_KEY);
+          } catch {
+            // abaikan
+          }
+        } else if (isGoogle) {
           await fetch("/api/progress", { method: "DELETE" });
-        }
-        if (isGuest) {
+        } else if (isGuest) {
           try {
             window.localStorage.removeItem(GUEST_PROGRESS_KEY);
           } catch {
@@ -216,7 +248,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         setProgress(EMPTY_PROGRESS);
       },
     }),
-    [progress, loaded, update, isGoogle, isGuest],
+    [progress, loaded, update, isGoogle, isGuest, guestWins],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -70,6 +70,7 @@ export default function RouteLoader() {
     prevPathname.current = pathname;
     if (!active) {
       // Navigasi tanpa klik yang tertangkap — tetap tampilkan bar.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       show();
     }
     if (hideTimer.current) clearTimeout(hideTimer.current);

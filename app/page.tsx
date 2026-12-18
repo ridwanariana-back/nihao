@@ -61,7 +61,7 @@ export default function Home() {
       {isGuestProgress && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-stone-700">
           <p className="font-bold text-stone-900">
-            {lang === "en" ? "Guest mode" : "Mode tamu"}
+            {t.home.guestMode}
           </p>
           <p className="mt-1">{t.login.guestNote}</p>
           <Link href="/login" className="mt-2 inline-block font-semibold text-red-700 hover:underline">

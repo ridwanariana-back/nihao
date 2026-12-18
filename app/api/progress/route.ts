@@ -52,11 +52,9 @@ export async function POST(req: Request) {
       addRandomSuffix: false,
     });
     return NextResponse.json({ ok: true });
-  } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Gagal menyimpan progres" },
-      { status: 500 },
-    );
+  } catch {
+    // Kode saja — client tidak menampilkan pesan ini mentah.
+    return NextResponse.json({ error: "save_failed" }, { status: 500 });
   }
 }
 
