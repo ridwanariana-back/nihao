@@ -1,15 +1,16 @@
+"use client";
+
 import Link from "next/link";
-import { LEVELS, lessonsForLevel } from "@/lib/vocab";
+import { LEVELS, lessonsForLevel, levelDesc } from "@/lib/vocab";
+import { useLang } from "@/lib/i18n";
 
 export default function BelajarIndex() {
+  const { t, lang } = useLang();
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-stone-900">Modul Belajar 学习</h1>
-        <p className="text-sm text-stone-600">
-          Pilih level, lalu kerjakan pelajaran demi pelajaran. Tiap pelajaran
-          berisi 20 kata dalam bentuk flashcard, diakhiri kuis singkat 5 soal.
-        </p>
+        <h1 className="text-2xl font-extrabold text-stone-900">{t.belajar.indexTitle}</h1>
+        <p className="text-sm text-stone-600">{t.belajar.indexDesc}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {LEVELS.map((lv) => (
@@ -20,11 +21,13 @@ export default function BelajarIndex() {
           >
             <div className="flex items-baseline justify-between">
               <span className="text-2xl font-extrabold text-red-700">{lv.title}</span>
-              <span className="text-sm font-semibold text-amber-600">{lv.count} kata</span>
+              <span className="text-sm font-semibold text-amber-600">
+                {lv.count} {t.common.words}
+              </span>
             </div>
-            <p className="mt-2 text-sm text-stone-600">{lv.desc}</p>
+            <p className="mt-2 text-sm text-stone-600">{levelDesc(lv, lang)}</p>
             <p className="mt-2 text-sm font-medium text-red-700">
-              {lessonsForLevel(lv.level).length} pelajaran →
+              {lessonsForLevel(lv.level).length} {t.belajar.lessons}
             </p>
           </Link>
         ))}

@@ -10,6 +10,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useSession } from "next-auth/react";
+import { useGuest } from "@/lib/guest";
 
 export interface PronunciationSession {
   date: string;
@@ -36,9 +38,45 @@ export const EMPTY_PROGRESS: UserProgress = {
   lastPosition: null,
 };
 
+const GUEST_PROGRESS_KEY = "nihao-guest-progress";
+
+function sanitize(data: unknown): UserProgress {
+  const d = (data ?? {}) as Partial<UserProgress>;
+  return {
+    ...EMPTY_PROGRESS,
+    memorized: Array.isArray(d.memorized)
+      ? d.memorized.filter((x) => typeof x === "string")
+      : [],
+    lessonsDone: Array.isArray(d.lessonsDone)
+      ? d.lessonsDone.filter((x) => typeof x === "string")
+      : [],
+    bestScores:
+      d.bestScores && typeof d.bestScores === "object"
+        ? (d.bestScores as Record<string, number>)
+        : {},
+    pronunciationHistory: Array.isArray(d.pronunciationHistory)
+      ? d.pronunciationHistory
+      : [],
+    lastPosition: d.lastPosition ?? null,
+    displayName: typeof d.displayName === "string" ? d.displayName : undefined,
+    avatarUrl: typeof d.avatarUrl === "string" ? d.avatarUrl : undefined,
+  };
+}
+
+function readGuestProgress(): UserProgress {
+  try {
+    const raw = window.localStorage.getItem(GUEST_PROGRESS_KEY);
+    if (!raw) return EMPTY_PROGRESS;
+    return sanitize(JSON.parse(raw));
+  } catch {
+    return EMPTY_PROGRESS;
+  }
+}
+
 interface ProgressCtx {
   progress: UserProgress;
   loaded: boolean;
+  isGuestProgress: boolean;
   toggleMemorized: (hanzi: string) => void;
   markLessonDone: (level: number, lesson: number) => void;
   setBestScore: (key: string, score: number) => void;
@@ -51,37 +89,72 @@ interface ProgressCtx {
 const Ctx = createContext<ProgressCtx | null>(null);
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
+  const { data: session, status } = useSession();
+  const { isGuest } = useGuest();
   const [progress, setProgress] = useState<UserProgress>(EMPTY_PROGRESS);
   const [loaded, setLoaded] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const progressRef = useRef(progress);
-  progressRef.current = progress;
 
+  const isGoogle = status === "authenticated" && !!session?.user;
+
+  // Muat progres: user Google -> server (/api/progress, Blob privat);
+  // tamu -> localStorage perangkat saja; belum login -> kosong.
+  // Tamu TIDAK PERNAH memanggil /api/progress.
   useEffect(() => {
-    let cancelled = false;
-    fetch("/api/progress")
-      .then((r) => (r.ok ? r.json() : EMPTY_PROGRESS))
-      .then((data) => {
-        if (cancelled) return;
-        setProgress({ ...EMPTY_PROGRESS, ...data });
-        setLoaded(true);
-      })
-      .catch(() => setLoaded(true));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (status === "loading") return;
+    if (isGoogle) {
+      let cancelled = false;
+      fetch("/api/progress")
+        .then((r) => (r.ok ? r.json() : EMPTY_PROGRESS))
+        .then((data) => {
+          if (cancelled) return;
+          setProgress(sanitize(data));
+          setLoaded(true);
+        })
+        .catch(() => setLoaded(true));
+      return () => {
+        cancelled = true;
+      };
+    }
+    if (isGuest) {
+      // Sinkronisasi sekali saat status tamu diketahui: progres tamu hanya
+      // ada di localStorage, jadi harus dibaca setelah mount (bukan saat render).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setProgress(readGuestProgress());
+      setLoaded(true);
+      return;
+    }
+    setProgress(EMPTY_PROGRESS);
+    setLoaded(true);
+  }, [status, isGoogle, isGuest]);
 
-  const scheduleSave = useCallback((next: UserProgress) => {
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      fetch("/api/progress", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(next),
-      }).catch(() => {});
-    }, 800);
-  }, []);
+  const scheduleSave = useCallback(
+    (next: UserProgress) => {
+      if (isGoogle) {
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        saveTimer.current = setTimeout(() => {
+          fetch("/api/progress", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(next),
+          }).catch(() => {});
+        }, 800);
+        return;
+      }
+      if (isGuest) {
+        // Tamu: simpan lokal saja, tanpa akses jaringan.
+        try {
+          window.localStorage.setItem(
+            GUEST_PROGRESS_KEY,
+            JSON.stringify(next),
+          );
+        } catch {
+          // penyimpanan penuh / diblokir — progres sesi tetap di memori
+        }
+      }
+    },
+    [isGoogle, isGuest],
+  );
 
   const update = useCallback(
     (fn: (p: UserProgress) => UserProgress) => {
@@ -98,6 +171,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     () => ({
       progress,
       loaded,
+      isGuestProgress: isGuest && !isGoogle,
       toggleMemorized: (hanzi) =>
         update((p) => ({
           ...p,
@@ -129,11 +203,20 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       setLastPosition: (pos) => update((p) => ({ ...p, lastPosition: pos })),
       setProfile: (patch) => update((p) => ({ ...p, ...patch })),
       resetProgress: async () => {
-        await fetch("/api/progress", { method: "DELETE" });
+        if (isGoogle) {
+          await fetch("/api/progress", { method: "DELETE" });
+        }
+        if (isGuest) {
+          try {
+            window.localStorage.removeItem(GUEST_PROGRESS_KEY);
+          } catch {
+            // abaikan
+          }
+        }
         setProgress(EMPTY_PROGRESS);
       },
     }),
-    [progress, loaded, update],
+    [progress, loaded, update, isGoogle, isGuest],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

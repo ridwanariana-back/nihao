@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import { LEVELS, searchWords } from "@/lib/vocab";
 import WordCard from "@/components/WordCard";
+import { fmt, useLang } from "@/lib/i18n";
 
 const PAGE_SIZE = 24;
 
 export default function KamusPage() {
+  const { t, lang } = useLang();
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState<number | null>(null);
   const [page, setPage] = useState(1);
@@ -19,11 +21,8 @@ export default function KamusPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-stone-900">Kamus 词典</h1>
-        <p className="text-sm text-stone-600">
-          Cari hanzi, pinyin (tanpa nada juga ketemu — mis. “ni hao”), atau arti
-          Bahasa Indonesia. Ketuk 🔊 untuk mendengarkan, ☆ untuk menandai hafal.
-        </p>
+        <h1 className="text-2xl font-extrabold text-stone-900">{t.kamus.title}</h1>
+        <p className="text-sm text-stone-600">{t.kamus.desc}</p>
       </div>
 
       <input
@@ -33,7 +32,7 @@ export default function KamusPage() {
           setQuery(e.target.value);
           setPage(1);
         }}
-        placeholder="Cari: hanzi, pinyin, atau arti… (contoh: ni hao, apel, 谢谢)"
+        placeholder={t.kamus.searchPlaceholder}
         className="w-full rounded-full border border-red-200 bg-white px-5 py-3 text-base outline-none focus:border-red-500 focus:ring-2 focus:ring-red-200"
       />
 
@@ -42,7 +41,7 @@ export default function KamusPage() {
           onClick={() => { setLevel(null); setPage(1); }}
           className={`rounded-full px-4 py-1.5 text-sm font-medium ${level === null ? "bg-red-700 text-white" : "bg-white text-stone-700 ring-1 ring-stone-300"}`}
         >
-          Semua
+          {t.kamus.all}
         </button>
         {LEVELS.map((lv) => (
           <button
@@ -56,12 +55,16 @@ export default function KamusPage() {
       </div>
 
       <p className="text-sm text-stone-500">
-        {results.length.toLocaleString("id-ID")} kata ditemukan · halaman {safePage} dari {totalPages}
+        {fmt(t.kamus.wordsFound, {
+          n: results.length.toLocaleString(lang === "id" ? "id-ID" : "en-US"),
+          page: safePage,
+          total: totalPages,
+        })}
       </p>
 
       {shown.length === 0 ? (
         <p className="rounded-2xl bg-white p-6 text-center text-stone-500">
-          Tidak ada kata yang cocok. Coba kata kunci lain.
+          {t.kamus.noResults}
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -78,7 +81,7 @@ export default function KamusPage() {
             onClick={() => setPage(safePage - 1)}
             className="rounded-full bg-white px-4 py-2 text-sm font-medium ring-1 ring-stone-300 disabled:opacity-40"
           >
-            ← Sebelumnya
+            {t.common.previous}
           </button>
           <span className="text-sm text-stone-600">
             {safePage} / {totalPages}
@@ -88,7 +91,7 @@ export default function KamusPage() {
             onClick={() => setPage(safePage + 1)}
             className="rounded-full bg-white px-4 py-2 text-sm font-medium ring-1 ring-stone-300 disabled:opacity-40"
           >
-            Berikutnya →
+            {t.common.next}
           </button>
         </div>
       )}

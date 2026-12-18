@@ -32,7 +32,18 @@ export interface LevelInfo {
   cumulative: number;
   title: string;
   desc: string;
+  descEn: string;
   target: string;
+  targetEn: string;
+}
+
+/** Deskripsi level mengikuti bahasa aktif (konten kata tetap apa adanya). */
+export function levelDesc(lv: LevelInfo, lang: "en" | "id"): string {
+  return lang === "en" ? lv.descEn : lv.desc;
+}
+
+export function levelTarget(lv: LevelInfo, lang: "en" | "id"): string {
+  return lang === "en" ? lv.targetEn : lv.target;
 }
 
 export const LEVELS: LevelInfo[] = [
@@ -42,7 +53,9 @@ export const LEVELS: LevelInfo[] = [
     cumulative: 150,
     title: "HSK 1",
     desc: "Sapaan, angka, keluarga, waktu, kata kerja sehari-hari.",
+    descEn: "Greetings, numbers, family, time, everyday verbs.",
     target: "Percakapan sangat dasar.",
+    targetEn: "Very basic conversation.",
   },
   {
     level: 2,
@@ -50,7 +63,9 @@ export const LEVELS: LevelInfo[] = [
     cumulative: 297,
     title: "HSK 2",
     desc: "Rutinitas, belanja, arah, cuaca, kegiatan sehari-hari.",
+    descEn: "Routines, shopping, directions, weather, daily activities.",
     target: "Bicara soal kehidupan sehari-hari.",
+    targetEn: "Talking about everyday life.",
   },
   {
     level: 3,
@@ -58,7 +73,9 @@ export const LEVELS: LevelInfo[] = [
     cumulative: 595,
     title: "HSK 3",
     desc: "Opini, rencana, perbandingan, kalimat majemuk sederhana.",
+    descEn: "Opinions, plans, comparisons, simple compound sentences.",
     target: "Cerita soal pengalaman dan rencana.",
+    targetEn: "Talking about experiences and plans.",
   },
   {
     level: 4,
@@ -66,7 +83,9 @@ export const LEVELS: LevelInfo[] = [
     cumulative: 1193,
     title: "HSK 4",
     desc: "Topik sosial, pekerjaan, berita, argumen sederhana.",
+    descEn: "Social topics, work, news, simple arguments.",
     target: "Diskusi topik umum dengan lancar.",
+    targetEn: "Discussing general topics fluently.",
   },
   {
     level: 5,
@@ -74,7 +93,9 @@ export const LEVELS: LevelInfo[] = [
     cumulative: 2491,
     title: "HSK 5",
     desc: "Topik abstrak, idiom umum, artikel/berita.",
+    descEn: "Abstract topics, common idioms, articles and news.",
     target: "Membaca koran dan berdiskusi mendalam.",
+    targetEn: "Reading newspapers and discussing in depth.",
   },
   {
     level: 6,
@@ -82,7 +103,9 @@ export const LEVELS: LevelInfo[] = [
     cumulative: 4991,
     title: "HSK 6",
     desc: "Bahasa formal, peribahasa (chengyu), topik kompleks.",
+    descEn: "Formal language, idioms (chengyu), complex topics.",
     target: "Setara penutur mahir.",
+    targetEn: "Near-native fluency.",
   },
 ];
 

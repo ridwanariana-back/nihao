@@ -6,12 +6,14 @@ import { notFound, useParams } from "next/navigation";
 import { distractors, lessonsForLevel, shuffle, type Word } from "@/lib/vocab";
 import { SpeakButton, WordImage } from "@/components/WordCard";
 import { useProgress } from "@/lib/progress";
+import { fmt, useLang } from "@/lib/i18n";
 
 export default function LessonPage() {
   const params = useParams();
   const level = Number(params.level);
   const lessonNo = Number(params.lesson);
   const { progress, toggleMemorized, markLessonDone, setLastPosition } = useProgress();
+  const { t } = useLang();
 
   const lessons = useMemo(
     () => (Number.isInteger(level) && level >= 1 && level <= 6 ? lessonsForLevel(level) : []),
@@ -48,9 +50,6 @@ export default function LessonPage() {
     setIndex(next);
     setFlipped(false);
     setLastPosition({ level, lesson: lessonNo, index: next });
-    if (next === words.length - 1) {
-      // selesai saat mencapai kata terakhir
-    }
   }
 
   function finishLesson() {
@@ -88,15 +87,15 @@ export default function LessonPage() {
     return (
       <div className="mx-auto max-w-2xl space-y-5">
         <Link href={`/belajar/${level}`} className="text-sm text-red-700 hover:underline">
-          ← Pelajaran {lessonNo} · HSK {level}
+          ← {fmt(t.belajar.lessonTitle, { n: lessonNo })} · HSK {level}
         </Link>
         <h1 className="text-2xl font-extrabold text-stone-900">
-          Kuis singkat — soal {quiz.qi + 1} dari {quiz.questions.length}
+          {fmt(t.lesson.quizTitle, { q: quiz.qi + 1, total: quiz.questions.length })}
         </h1>
         <div className="rounded-2xl border border-red-100 bg-white p-6 text-center">
           <div className="text-5xl font-bold">{q.word.h}</div>
           <div className="mt-1 text-lg text-red-700">{q.word.p}</div>
-          <p className="mt-2 text-sm text-stone-500">Apa arti kata ini?</p>
+          <p className="mt-2 text-sm text-stone-500">{t.lesson.whatMeans}</p>
           <div className="mt-5 grid gap-2">
             {q.options.map((opt) => {
               const isCorrect = opt === q.word.m;
@@ -126,7 +125,7 @@ export default function LessonPage() {
               onClick={nextQuiz}
               className="mt-5 rounded-full bg-red-700 px-6 py-2.5 font-semibold text-white hover:bg-red-800"
             >
-              {quiz.qi + 1 >= quiz.questions.length ? "Lihat skor" : "Soal berikutnya →"}
+              {quiz.qi + 1 >= quiz.questions.length ? t.lesson.viewScore : t.lesson.nextQuestion}
             </button>
           )}
         </div>
@@ -137,26 +136,28 @@ export default function LessonPage() {
   if (quiz && quiz.qi >= quiz.questions.length) {
     return (
       <div className="mx-auto max-w-2xl space-y-5 text-center">
-        <h1 className="text-2xl font-extrabold text-stone-900">Skor kuis: {quiz.score} / {quiz.questions.length}</h1>
+        <h1 className="text-2xl font-extrabold text-stone-900">
+          {fmt(t.lesson.quizScore, { score: quiz.score, total: quiz.questions.length })}
+        </h1>
         <p className="text-stone-600">
           {quiz.score === quiz.questions.length
-            ? "Sempurna! Semua kata di pelajaran ini sudah kamu kuasai. 🎉"
+            ? t.lesson.perfect
             : quiz.score >= 3
-              ? "Bagus! Ulangi lagi flashcard untuk kata yang masih salah."
-              : "Tidak apa-apa — ulangi flashcard pelajaran ini lalu coba kuis lagi."}
+              ? t.lesson.good
+              : t.lesson.retry}
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           <button
             onClick={() => { setQuiz(null); setFinished(false); setIndex(0); setFlipped(false); }}
             className="rounded-full bg-red-700 px-5 py-2.5 font-semibold text-white hover:bg-red-800"
           >
-            Ulangi pelajaran
+            {t.lesson.repeatLesson}
           </button>
           <Link
             href={`/belajar/${level}`}
             className="rounded-full bg-white px-5 py-2.5 font-semibold text-red-700 ring-1 ring-red-300"
           >
-            Kembali ke daftar pelajaran
+            {t.lesson.backToLessons}
           </Link>
         </div>
       </div>
@@ -168,17 +169,19 @@ export default function LessonPage() {
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
         <Link href={`/belajar/${level}`} className="text-sm text-red-700 hover:underline">
-          ← HSK {level} · Daftar pelajaran
+          ← HSK {level} · {t.lesson.backToLessons}
         </Link>
         <h1 className="mt-1 text-2xl font-extrabold text-stone-900">
-          HSK {level} — Pelajaran {lessonNo}
+          HSK {level} — {fmt(t.belajar.lessonTitle, { n: lessonNo })}
           {lessonDone && (
             <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-700">
-              ✓ Selesai
+              {t.lesson.done}
             </span>
           )}
         </h1>
-        <p className="text-sm text-stone-600">Kata ke-{index + 1} dari {words.length}</p>
+        <p className="text-sm text-stone-600">
+          {fmt(t.lesson.wordOf, { i: index + 1, total: words.length })}
+        </p>
       </div>
 
       <div className="h-2 overflow-hidden rounded-full bg-red-100">
@@ -195,7 +198,7 @@ export default function LessonPage() {
         {!flipped ? (
           <>
             <div className="text-7xl font-bold leading-tight text-stone-900">{word.h}</div>
-            <p className="mt-4 text-sm text-stone-500">Ketuk kartu untuk melihat pinyin &amp; arti</p>
+            <p className="mt-4 text-sm text-stone-500">{t.lesson.tapCard}</p>
           </>
         ) : (
           <>
@@ -218,14 +221,14 @@ export default function LessonPage() {
 
       <div className="flex flex-wrap items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
         <SpeakButton text={word.h} />
-        {word.s && <SpeakButton text={word.s.t} label="Dengarkan kalimat" />}
+        {word.s && <SpeakButton text={word.s.t} label={t.kamus.listenSentence} />}
         <button
           onClick={() => toggleMemorized(word.h)}
           className={`rounded-full px-4 py-1.5 text-sm font-medium ${
             memorized ? "bg-amber-100 text-amber-800 ring-1 ring-amber-400" : "bg-white text-stone-600 ring-1 ring-stone-300"
           }`}
         >
-          {memorized ? "★ Hafal" : "☆ Tandai hafal"}
+          {memorized ? t.lesson.memorized : t.lesson.markMemorized}
         </button>
       </div>
 
@@ -235,36 +238,34 @@ export default function LessonPage() {
           onClick={() => goTo(index - 1)}
           className="rounded-full bg-white px-5 py-2.5 font-semibold ring-1 ring-stone-300 disabled:opacity-40"
         >
-          ← Sebelumnya
+          {t.lesson.previous}
         </button>
         {index === words.length - 1 ? (
           <button
             onClick={finishLesson}
             className="rounded-full bg-green-600 px-5 py-2.5 font-semibold text-white hover:bg-green-700"
           >
-            ✓ Selesaikan pelajaran
+            {t.lesson.finishLesson}
           </button>
         ) : (
           <button
             onClick={() => goTo(index + 1)}
             className="rounded-full bg-red-700 px-5 py-2.5 font-semibold text-white hover:bg-red-800"
           >
-            Berikutnya →
+            {t.lesson.next}
           </button>
         )}
       </div>
 
       {finished && (
         <div className="rounded-2xl border border-green-200 bg-green-50 p-5 text-center">
-          <p className="font-bold text-green-800">Pelajaran selesai! 🎉</p>
-          <p className="mt-1 text-sm text-stone-600">
-            Uji ingatanmu dengan kuis singkat 5 soal dari kata-kata pelajaran ini.
-          </p>
+          <p className="font-bold text-green-800">{t.lesson.lessonDoneMsg}</p>
+          <p className="mt-1 text-sm text-stone-600">{t.lesson.lessonDoneDesc}</p>
           <button
             onClick={startQuiz}
             className="mt-3 rounded-full bg-red-700 px-6 py-2.5 font-semibold text-white hover:bg-red-800"
           >
-            Mulai kuis 5 soal
+            {t.lesson.startQuiz}
           </button>
         </div>
       )}

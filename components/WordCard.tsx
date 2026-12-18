@@ -3,38 +3,42 @@
 import { speak } from "@/lib/speech";
 import { wordImage, type Word } from "@/lib/vocab";
 import { useProgress } from "@/lib/progress";
+import { fmt, useLang } from "@/lib/i18n";
 
 export function SpeakButton({
   text,
-  label = "Dengarkan",
+  label,
 }: {
   text: string;
   label?: string;
 }) {
+  const { t } = useLang();
+  const shown = label ?? t.kamus.listen;
   return (
     <button
       type="button"
       onClick={() => speak(text)}
       className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-800 hover:bg-amber-200"
-      aria-label={`${label}: ${text}`}
+      aria-label={`${shown}: ${text}`}
     >
-      🔊 {label}
+      🔊 {shown}
     </button>
   );
 }
 
 export function WordImage({ hanzi, size = "md" }: { hanzi: string; size?: "md" | "lg" }) {
+  const { t } = useLang();
   const url = wordImage(hanzi);
   const cls = size === "lg" ? "h-48 w-48 text-6xl" : "h-28 w-28 text-4xl";
   if (url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt={`Ilustrasi ${hanzi}`} className={`${cls} rounded-2xl object-cover`} />;
+    return <img src={url} alt={fmt(t.kamus.illustrationAlt, { hanzi })} className={`${cls} rounded-2xl object-cover`} />;
   }
   return (
     <div
       className={`${cls} flex items-center justify-center rounded-2xl bg-gradient-to-br from-red-100 via-amber-50 to-red-200 text-red-700/70`}
-      aria-label="Belum ada ilustrasi untuk kata ini"
-      title="Ilustrasi kata ini belum tersedia"
+      aria-label={t.kamus.noIllustration}
+      title={t.kamus.noIllustration}
     >
       <span className="font-bold">你好</span>
     </div>
@@ -43,6 +47,7 @@ export function WordImage({ hanzi, size = "md" }: { hanzi: string; size?: "md" |
 
 export default function WordCard({ word }: { word: Word }) {
   const { progress, toggleMemorized } = useProgress();
+  const { t } = useLang();
   const memorized = progress.memorized.includes(word.h);
 
   return (
@@ -64,9 +69,9 @@ export default function WordCard({ word }: { word: Word }) {
               ? "border-amber-400 bg-amber-100 text-amber-800"
               : "border-stone-300 text-stone-500 hover:border-amber-400 hover:text-amber-700"
           }`}
-          aria-label={memorized ? "Hapus tanda hafal" : "Tandai hafal"}
+          aria-label={memorized ? t.kamus.removeMemorizedAria : t.kamus.markMemorizedAria}
         >
-          {memorized ? "★ Hafal" : "☆ Hafal"}
+          {memorized ? t.kamus.memorized : t.kamus.markMemorized}
         </button>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -79,7 +84,7 @@ export default function WordCard({ word }: { word: Word }) {
           <div className="text-red-700">{word.s.p}</div>
           <div className="text-stone-600">{word.s.i}</div>
           <div className="mt-2">
-            <SpeakButton text={word.s.t} label="Dengarkan kalimat" />
+            <SpeakButton text={word.s.t} label={t.kamus.listenSentence} />
           </div>
         </div>
       )}

@@ -1,15 +1,16 @@
+"use client";
+
 import Link from "next/link";
-import { LEVELS } from "@/lib/vocab";
+import { LEVELS, levelDesc } from "@/lib/vocab";
+import { useLang } from "@/lib/i18n";
 
 export default function LatihanIndex() {
+  const { t, lang } = useLang();
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-stone-900">Latihan 练习</h1>
-        <p className="text-sm text-stone-600">
-          Pilih level, lalu pilih jenis latihan. Tiap sesi berisi 10 soal dan
-          dinilai langsung. Skor terbaikmu per level dan jenis latihan disimpan.
-        </p>
+        <h1 className="text-2xl font-extrabold text-stone-900">{t.latihan.indexTitle}</h1>
+        <p className="text-sm text-stone-600">{t.latihan.indexDesc}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {LEVELS.map((lv) => (
@@ -20,11 +21,13 @@ export default function LatihanIndex() {
           >
             <div className="flex items-baseline justify-between">
               <span className="text-2xl font-extrabold text-red-700">{lv.title}</span>
-              <span className="text-sm font-semibold text-amber-600">{lv.count} kata</span>
+              <span className="text-sm font-semibold text-amber-600">
+                {lv.count} {t.common.words}
+              </span>
             </div>
-            <p className="mt-2 text-sm text-stone-600">{lv.desc}</p>
+            <p className="mt-2 text-sm text-stone-600">{levelDesc(lv, lang)}</p>
             <span className="mt-3 inline-block text-sm font-semibold text-red-700">
-              Pilih jenis latihan →
+              {t.latihan.chooseType}
             </span>
           </Link>
         ))}

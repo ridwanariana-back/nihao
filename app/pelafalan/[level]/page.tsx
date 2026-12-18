@@ -14,6 +14,7 @@ import {
 } from "@/lib/vocab";
 import { speak } from "@/lib/speech";
 import { useProgress } from "@/lib/progress";
+import { fmt, useLang } from "@/lib/i18n";
 
 type NoMicMode = "listen" | "tone" | "type";
 
@@ -28,6 +29,7 @@ export default function PelafalanLevelPage() {
   const params = useParams();
   const level = Number(params.level);
   const { addPronunciation } = useProgress();
+  const { t } = useLang();
 
   const pool = useMemo(
     () => (Number.isInteger(level) && level >= 1 && level <= 6 ? wordsByLevel(level) : []),
@@ -65,7 +67,7 @@ export default function PelafalanLevelPage() {
         setDiag((d) => ({ ...d, permission: res.state }));
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((t) => t.stop());
+      stream.getTracks().forEach((tr) => tr.stop());
       setDiag((d) => ({ ...d, permission: "granted", error: null }));
       const devices = await navigator.mediaDevices.enumerateDevices();
       const inputs = devices.filter((d) => d.kind === "audioinput");
@@ -73,19 +75,21 @@ export default function PelafalanLevelPage() {
       if (inputs[0]) setSelectedDevice(inputs[0].deviceId);
     } catch (e) {
       const err = e as DOMException;
-      let msg = "Tidak bisa mengakses mikrofon.";
-      if (err?.name === "NotAllowedError") msg = "Izin mikrofon ditolak — izinkan mic di pengaturan browser (ikon gembok di address bar).";
-      else if (err?.name === "NotFoundError") msg = "Tidak ada mikrofon yang ditemukan di perangkat ini.";
-      else if (err?.name === "NotSupportedError") msg = "Browser ini tidak mendukung akses mikrofon.";
+      let msg = t.pelafalan.micCantAccess;
+      if (err?.name === "NotAllowedError") msg = t.pelafalan.micDenied;
+      else if (err?.name === "NotFoundError") msg = t.pelafalan.micNotFound;
+      else if (err?.name === "NotSupportedError") msg = t.pelafalan.micNotSupported;
       setDiag((d) => ({ ...d, permission: "denied", error: msg }));
     }
-  }, []);
+  }, [t]);
 
+  // Diagnostik mic sekali saat mount.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     checkSupport();
     return () => {
       if (meterRafRef.current) cancelAnimationFrame(meterRafRef.current);
-      meterStreamRef.current?.getTracks().forEach((t) => t.stop());
+      meterStreamRef.current?.getTracks().forEach((tr) => tr.stop());
     };
   }, [checkSupport]);
 
@@ -94,7 +98,7 @@ export default function PelafalanLevelPage() {
       setMeterOn(false);
       setMicLevel(0);
       if (meterRafRef.current) cancelAnimationFrame(meterRafRef.current);
-      meterStreamRef.current?.getTracks().forEach((t) => t.stop());
+      meterStreamRef.current?.getTracks().forEach((tr) => tr.stop());
       meterStreamRef.current = null;
       return;
     }
@@ -128,8 +132,8 @@ export default function PelafalanLevelPage() {
         ...d,
         error:
           err?.name === "NotAllowedError"
-            ? "Izin mikrofon ditolak — izinkan mic di pengaturan browser."
-            : "Tidak bisa membuka mikrofon.",
+            ? t.pelafalan.micDeniedShort
+            : t.pelafalan.micCantOpen,
       }));
     }
   }
@@ -156,7 +160,7 @@ export default function PelafalanLevelPage() {
   function listenOnce() {
     const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Ctor) {
-      setMicError("Latihan pelafalan butuh Chrome di laptop/HP (izin mic). Di browser ini tidak tersedia.");
+      setMicError(t.pelafalan.needChromeMic);
       return;
     }
     const target = micWords[micIdx];
@@ -181,13 +185,13 @@ export default function PelafalanLevelPage() {
     recog.onerror = (e) => {
       setListening(false);
       if (e.error === "not-allowed") {
-        setMicError("Izin mikrofon ditolak — izinkan mic di pengaturan browser, lalu coba lagi.");
+        setMicError(t.pelafalan.micDenied);
       } else if (e.error === "no-speech") {
-        setMicError("Tidak ada suara yang terdengar — coba bicara lebih dekat ke mic.");
+        setMicError(t.pelafalan.noSpeech);
       } else if (e.error === "audio-capture") {
-        setMicError("Mikrofon tidak bisa dipakai — periksa apakah mic sedang dipakai aplikasi lain.");
+        setMicError(t.pelafalan.micBusy);
       } else {
-        setMicError(`Pengenalan suara gagal (${e.error}). Coba lagi.`);
+        setMicError(fmt(t.pelafalan.recogFailed, { e: e.error }));
       }
     };
     recog.onend = () => setListening(false);
@@ -195,7 +199,7 @@ export default function PelafalanLevelPage() {
       recog.start();
     } catch {
       setListening(false);
-      setMicError("Tidak bisa memulai pengenalan suara. Coba lagi.");
+      setMicError(t.pelafalan.recogCantStart);
     }
   }
 
@@ -236,7 +240,7 @@ export default function PelafalanLevelPage() {
     } else if (mode === "tone") {
       questions = picked.map((w) => {
         const tone = firstTone(w.p);
-        const others = [1, 2, 3, 4].filter((t) => t !== tone);
+        const others = [1, 2, 3, 4].filter((tr) => tr !== tone);
         return { word: w, options: shuffle([String(tone), ...others.map(String)]), answer: String(tone) };
       });
     } else {
@@ -297,48 +301,37 @@ export default function PelafalanLevelPage() {
     <div className="space-y-6">
       <div>
         <Link href="/pelafalan" className="text-sm text-red-700 hover:underline">
-          ← Semua level
+          {t.common.allLevels}
         </Link>
         <h1 className="mt-1 text-2xl font-extrabold text-stone-900">
-          Latihan Pelafalan HSK {level} 发音
+          {fmt(t.pelafalan.levelTitle, { level })}
         </h1>
       </div>
 
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-relaxed text-stone-700">
-        <p className="font-bold text-stone-900">Kenapa mic di Space lama sering gagal?</p>
-        <p className="mt-1">
-          Ruang Belajar Mandarin lama berjalan di dalam iframe/WebView, sehingga
-          izin mikrofon sering diblokir oleh browser — bukan berarti headsetmu
-          rusak. Di web Nihao ini (halaman penuh, HTTPS), mikrofon seharusnya
-          jalan di Chrome laptop/HP asalkan izin mic diberikan. Kalau masih
-          gagal, cek panel diagnostik di bawah — dan kamu tetap bisa berlatih
-          lewat mode tanpa mic.
-        </p>
-        <p className="mt-2">
-          Pengecekan memakai pengenalan suara di browser (Chrome). Perlu izin
-          mikrofon dan internet. Nada yang kurang tepat kadang tetap lolos —
-          dengarkan contoh suaranya dan tirukan nadanya.
-        </p>
+        <p className="font-bold text-stone-900">{t.pelafalan.whyTitle}</p>
+        <p className="mt-1">{t.pelafalan.whyText1}</p>
+        <p className="mt-2">{t.pelafalan.whyText2}</p>
       </div>
 
       {/* Diagnostik mic */}
       <section className="rounded-2xl border border-red-100 bg-white p-5">
-        <h2 className="text-lg font-bold text-stone-900">Diagnostik mikrofon</h2>
+        <h2 className="text-lg font-bold text-stone-900">{t.pelafalan.diagTitle}</h2>
         <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
           <div className="rounded-xl bg-stone-50 p-3">
-            <span className="font-medium">Dukungan SpeechRecognition: </span>
+            <span className="font-medium">{t.pelafalan.supportLabel}</span>
             {diag.supported === null
-              ? "memeriksa…"
+              ? t.pelafalan.checking
               : diag.supported
-                ? "✅ Didukung browser ini"
-                : "❌ Tidak didukung — pakai Chrome di laptop/HP"}
+                ? t.pelafalan.supported
+                : t.pelafalan.notSupported}
           </div>
           <div className="rounded-xl bg-stone-50 p-3">
-            <span className="font-medium">Izin mikrofon: </span>
+            <span className="font-medium">{t.pelafalan.permissionLabel}</span>
             {diag.permission === "granted"
-              ? "✅ Diizinkan"
+              ? t.pelafalan.allowed
               : diag.permission === "denied"
-                ? "❌ Ditolak / belum diizinkan"
+                ? t.pelafalan.denied
                 : diag.permission}
           </div>
         </div>
@@ -347,19 +340,19 @@ export default function PelafalanLevelPage() {
             onClick={checkPermission}
             className="rounded-full bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
           >
-            Cek izin &amp; perangkat mic
+            {t.pelafalan.checkPerm}
           </button>
           <button
             onClick={toggleMeter}
             className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-red-700 ring-1 ring-red-300"
           >
-            {meterOn ? "⏹ Berhenti tes suara" : "🎚 Tes level suara (bicara untuk melihat meter)"}
+            {meterOn ? t.pelafalan.stopTest : t.pelafalan.testLevel}
           </button>
         </div>
         {diag.devices.length > 0 && (
           <div className="mt-3">
             <label className="text-sm font-medium text-stone-700">
-              Perangkat input:
+              {t.pelafalan.inputDevice}
               <select
                 value={selectedDevice}
                 onChange={(e) => setSelectedDevice(e.target.value)}
@@ -367,7 +360,7 @@ export default function PelafalanLevelPage() {
               >
                 {diag.devices.map((d, i) => (
                   <option key={d.deviceId} value={d.deviceId}>
-                    {d.label || `Mikrofon ${i + 1}`}
+                    {d.label || fmt(t.pelafalan.micN, { n: i + 1 })}
                   </option>
                 ))}
               </select>
@@ -383,7 +376,7 @@ export default function PelafalanLevelPage() {
               />
             </div>
             <p className="mt-1 text-xs text-stone-500">
-              Meter suara live: {micLevel}% — bicara normal sebaiknya menggerakkan meter ke 20–80%.
+              {fmt(t.pelafalan.liveMeter, { n: micLevel })}
             </p>
           </div>
         )}
@@ -394,56 +387,52 @@ export default function PelafalanLevelPage() {
 
       {/* Mode mic */}
       <section className="rounded-2xl border border-red-100 bg-white p-5">
-        <h2 className="text-lg font-bold text-stone-900">🎙️ Mode mic — ucapkan katanya</h2>
+        <h2 className="text-lg font-bold text-stone-900">{t.pelafalan.micModeTitle}</h2>
         {micWords.length === 0 ? (
           <>
             <p className="mt-1 text-sm text-stone-600">
-              10 kata acak HSK {level}. Ucapkan kata yang tampil, lalu sistem
-              membandingkan hasil dengar dengan kata target.
+              {fmt(t.pelafalan.micModeDesc, { level })}
             </p>
             <button
               onClick={startMicMode}
               disabled={diag.supported === false}
               className="mt-3 rounded-full bg-red-700 px-5 py-2.5 font-semibold text-white hover:bg-red-800 disabled:opacity-40"
             >
-              Mulai sesi mic (10 kata)
+              {t.pelafalan.startMic}
             </button>
             {diag.supported === false && (
-              <p className="mt-2 text-sm text-red-700">
-                Latihan pelafalan butuh Chrome di laptop/HP (izin mic). Di browser
-                ini tidak tersedia.
-              </p>
+              <p className="mt-2 text-sm text-red-700">{t.pelafalan.needChrome}</p>
             )}
           </>
         ) : micDone ? (
           <div className="text-center">
             <p className="text-2xl font-extrabold text-stone-900">
-              Skor mic: {micScore} / {micWords.length}
+              {fmt(t.pelafalan.micScore, { s: micScore, total: micWords.length })}
             </p>
             <p className="mt-1 text-sm text-stone-600">
               {micScore === micWords.length
-                ? "Luar biasa! Pelafalanmu sudah sangat bagus. 🎉"
-                : "Terus berlatih — dengarkan contoh dan tirukan nadanya."}
+                ? t.pelafalan.micPerfect
+                : t.pelafalan.micKeepGoing}
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <button
                 onClick={startMicMode}
                 className="rounded-full bg-red-700 px-5 py-2.5 font-semibold text-white hover:bg-red-800"
               >
-                Ulangi sesi mic
+                {t.pelafalan.repeatMic}
               </button>
               <button
                 onClick={() => setMicWords([])}
                 className="rounded-full bg-white px-5 py-2.5 font-semibold text-red-700 ring-1 ring-red-300"
               >
-                Selesai
+                {t.pelafalan.finish}
               </button>
             </div>
           </div>
         ) : micTarget ? (
           <div className="mt-3 text-center">
             <p className="text-sm text-stone-500">
-              Kata {micIdx + 1} dari {micWords.length} · Skor: {micScore}
+              {fmt(t.pelafalan.wordOf, { i: micIdx + 1, total: micWords.length, s: micScore })}
             </p>
             <div className="mt-2 text-6xl font-bold">{micTarget.h}</div>
             <div className="mt-1 text-xl text-red-700">{micTarget.p}</div>
@@ -453,14 +442,14 @@ export default function PelafalanLevelPage() {
                 onClick={() => speak(micTarget.h)}
                 className="rounded-full bg-amber-100 px-4 py-2 font-medium text-amber-800 hover:bg-amber-200"
               >
-                🔊 Dengarkan contoh
+                {t.pelafalan.listenExample}
               </button>
               <button
                 onClick={listenOnce}
                 disabled={listening}
                 className="rounded-full bg-red-700 px-5 py-2 font-semibold text-white hover:bg-red-800 disabled:opacity-60"
               >
-                {listening ? "🎙️ Mendengarkan…" : "🎙️ Bicara"}
+                {listening ? t.pelafalan.listening : t.pelafalan.speak}
               </button>
             </div>
             {micError && (
@@ -469,26 +458,26 @@ export default function PelafalanLevelPage() {
             {heard !== null && (
               <div className="mx-auto mt-3 max-w-md rounded-xl bg-stone-50 p-4 text-sm">
                 <p>
-                  Yang terdengar: <b className="text-lg">{heard || "(kosong)"}</b>
+                  {fmt(t.pelafalan.heard, { h: heard || t.pelafalan.empty })}
                 </p>
                 {normalizeHeard(heard) === normalizeHeard(micTarget.h) ? (
-                  <p className="mt-1 font-bold text-green-700">Benar! ✓</p>
+                  <p className="mt-1 font-bold text-green-700">{t.pelafalan.correct}</p>
                 ) : (
                   <p className="mt-1 font-bold text-red-700">
-                    Belum tepat — yang benar: {micTarget.h} ({micTarget.p})
+                    {fmt(t.pelafalan.notCorrect, { h: micTarget.h, p: micTarget.p })}
                   </p>
                 )}
                 <button
                   onClick={nextMicWord}
                   className="mt-3 rounded-full bg-red-700 px-5 py-2 font-semibold text-white hover:bg-red-800"
                 >
-                  {micIdx + 1 >= micWords.length ? "Lihat skor" : "Kata berikutnya →"}
+                  {micIdx + 1 >= micWords.length ? t.pelafalan.viewScore : t.pelafalan.nextWord}
                 </button>
                 <button
                   onClick={() => { setHeard(null); }}
                   className="ml-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-red-700 ring-1 ring-red-300"
                 >
-                  Coba lagi
+                  {t.pelafalan.tryAgain}
                 </button>
               </div>
             )}
@@ -498,77 +487,72 @@ export default function PelafalanLevelPage() {
 
       {/* Mode tanpa mic */}
       <section className="rounded-2xl border border-red-100 bg-white p-5">
-        <h2 className="text-lg font-bold text-stone-900">Tes Tanpa Mic</h2>
-        <p className="mt-1 text-sm text-stone-600">
-          Jujur saja: tanpa mikrofon, pelafalanmu tidak bisa dinilai. Mode ini
-          melatih pendengaran dan nada — dengarkan, lalu jawab.
-        </p>
+        <h2 className="text-lg font-bold text-stone-900">{t.pelafalan.noMicTitle}</h2>
+        <p className="mt-1 text-sm text-stone-600">{t.pelafalan.noMicDesc}</p>
         {!noMicMode ? (
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <button
               onClick={() => startNoMic("listen")}
               className="rounded-2xl border border-stone-200 p-4 text-left hover:border-red-400 hover:bg-red-50"
             >
-              <div className="font-bold">👂 Dengarkan &amp; Pilih</div>
-              <p className="mt-1 text-sm text-stone-600">Dengar kata, pilih pinyin yang benar. 10 soal.</p>
+              <div className="font-bold">{t.pelafalan.listenChoose}</div>
+              <p className="mt-1 text-sm text-stone-600">{t.pelafalan.listenChooseDesc}</p>
             </button>
             <button
               onClick={() => startNoMic("tone")}
               className="rounded-2xl border border-stone-200 p-4 text-left hover:border-red-400 hover:bg-red-50"
             >
-              <div className="font-bold">🎵 Tebak Nada</div>
-              <p className="mt-1 text-sm text-stone-600">Dengar kata, pilih nada 1–4 dari suku kata pertama. 10 soal.</p>
+              <div className="font-bold">{t.pelafalan.guessTone}</div>
+              <p className="mt-1 text-sm text-stone-600">{t.pelafalan.guessToneDesc}</p>
             </button>
             <button
               onClick={() => startNoMic("type")}
               className="rounded-2xl border border-stone-200 p-4 text-left hover:border-red-400 hover:bg-red-50"
             >
-              <div className="font-bold">⌨️ Ketik Pinyin</div>
-              <p className="mt-1 text-sm text-stone-600">Dengar kata, ketik pinyin tanpa nada. 10 soal.</p>
+              <div className="font-bold">{t.pelafalan.typePinyin}</div>
+              <p className="mt-1 text-sm text-stone-600">{t.pelafalan.typePinyinDesc}</p>
             </button>
           </div>
         ) : nmDone ? (
           <div className="mt-3 text-center">
             <p className="text-2xl font-extrabold text-stone-900">
-              Skor: {nmScore} / {nmQuestions.length}
+              {fmt(t.pelafalan.scoreOutOf, { s: nmScore, total: nmQuestions.length })}
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <button
                 onClick={() => startNoMic(noMicMode)}
                 className="rounded-full bg-red-700 px-5 py-2.5 font-semibold text-white hover:bg-red-800"
               >
-                Ulangi
+                {t.pelafalan.repeat}
               </button>
               <button
                 onClick={() => setNoMicMode(null)}
                 className="rounded-full bg-white px-5 py-2.5 font-semibold text-red-700 ring-1 ring-red-300"
               >
-                Pilih mode lain
+                {t.pelafalan.chooseOther}
               </button>
             </div>
           </div>
         ) : nmQ ? (
           <div className="mt-3 text-center">
             <p className="text-sm text-stone-500">
-              Soal {nmQi + 1} dari {nmQuestions.length} · Skor: {nmScore}
+              {fmt(t.pelafalan.questionOf, { q: nmQi + 1, total: nmQuestions.length, s: nmScore })}
             </p>
             <button
               onClick={() => speak(nmQ.word.h)}
               className="mt-3 rounded-full bg-amber-100 px-5 py-2.5 font-semibold text-amber-800 hover:bg-amber-200"
             >
-              🔊 Putar suara kata
+              {t.pelafalan.playWord}
             </button>
             {noMicMode === "listen" && (
-              <p className="mt-2 text-sm text-stone-600">Pinyin mana yang kamu dengar?</p>
+              <p className="mt-2 text-sm text-stone-600">{t.pelafalan.whichPinyinHeard}</p>
             )}
             {noMicMode === "tone" && (
-              <p className="mt-2 text-sm text-stone-600">
-                Nada berapa suku kata pertama kata ini? (1: datar, 2: naik, 3: turun-naik, 4: turun)
-              </p>
+              <p className="mt-2 text-sm text-stone-600">{t.pelafalan.whichTone}</p>
             )}
             {noMicMode === "type" && (
               <p className="mt-2 text-sm text-stone-600">
-                Ketik pinyin tanpa tanda nada (contoh: “ni hao”). Arti: {nmQ.word.m}
+                {fmt(t.pelafalan.typePrompt, { m: nmQ.word.m })}
               </p>
             )}
             {noMicMode !== "type" ? (
@@ -591,7 +575,7 @@ export default function PelafalanLevelPage() {
                               : "border-stone-200 text-stone-400"
                       }`}
                     >
-                      {noMicMode === "tone" ? `Nada ${opt}` : opt}
+                      {noMicMode === "tone" ? fmt(t.pelafalan.toneLabel, { n: opt }) : opt}
                     </button>
                   );
                 })}
@@ -603,7 +587,7 @@ export default function PelafalanLevelPage() {
                   disabled={nmPicked !== null}
                   onChange={(e) => setNmTyped(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") submitTyped(); }}
-                  placeholder="Ketik pinyin…"
+                  placeholder={t.pelafalan.typePlaceholder}
                   className="flex-1 rounded-full border border-stone-300 px-4 py-2.5 outline-none focus:border-red-500"
                 />
                 <button
@@ -611,21 +595,25 @@ export default function PelafalanLevelPage() {
                   disabled={nmPicked !== null || !nmTyped.trim()}
                   className="rounded-full bg-red-700 px-5 py-2.5 font-semibold text-white hover:bg-red-800 disabled:opacity-40"
                 >
-                  Jawab
+                  {t.pelafalan.answer}
                 </button>
               </div>
             )}
             {nmPicked !== null && (
               <div className="mt-4">
                 <p className="text-sm text-stone-600">
-                  Jawaban benar: <b>{nmQ.word.h}</b> · {nmQ.word.p} · {nmQ.word.m}
-                  {noMicMode === "tone" && ` · nada ${nmQ.answer}`}
+                  {fmt(t.pelafalan.correctAnswerIs, {
+                    h: nmQ.word.h,
+                    p: nmQ.word.p,
+                    m: nmQ.word.m,
+                  })}
+                  {noMicMode === "tone" && fmt(t.pelafalan.toneN, { n: nmQ.answer })}
                 </p>
                 <button
                   onClick={nextNoMic}
                   className="mt-3 rounded-full bg-red-700 px-6 py-2.5 font-semibold text-white hover:bg-red-800"
                 >
-                  {nmQi + 1 >= nmQuestions.length ? "Lihat skor" : "Soal berikutnya →"}
+                  {nmQi + 1 >= nmQuestions.length ? t.pelafalan.viewScore : t.pelafalan.nextWord}
                 </button>
               </div>
             )}

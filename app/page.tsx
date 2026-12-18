@@ -2,11 +2,13 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { LEVELS, VOCAB, wordsByLevel } from "@/lib/vocab";
+import { LEVELS, VOCAB, levelDesc, levelTarget, wordsByLevel } from "@/lib/vocab";
 import { useProgress } from "@/lib/progress";
+import { fmt, useLang } from "@/lib/i18n";
 
 export default function Home() {
-  const { progress, loaded } = useProgress();
+  const { progress, loaded, isGuestProgress } = useProgress();
+  const { t, lang } = useLang();
 
   const levelOf = useMemo(() => {
     const m = new Map<string, number>();
@@ -25,63 +27,76 @@ export default function Home() {
       <section className="rounded-3xl bg-gradient-to-br from-red-700 via-red-600 to-amber-600 p-6 text-white sm:p-10">
         <div className="text-5xl font-bold sm:text-6xl">你好</div>
         <h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">
-          Nihao — Belajar Bahasa Mandarin
+          {t.home.heroTitle}
         </h1>
-        <p className="mt-2 max-w-2xl text-red-50">
-          Belajar Mandarin dari nol sampai mahir: 4.991 kata HSK 1–6, kamus
-          lengkap dengan suara, flashcard, latihan soal, dan latihan pelafalan
-          — semua berbahasa Indonesia.
-        </p>
+        <p className="mt-2 max-w-2xl text-red-50">{t.home.heroDesc}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           {last ? (
             <Link
               href={`/belajar/${last.level}/${last.lesson}`}
               className="rounded-full bg-white px-5 py-2.5 font-semibold text-red-700 hover:bg-amber-100"
             >
-              ▶ Lanjutkan belajar — HSK {last.level}, Pelajaran {last.lesson}
+              {fmt(t.home.continueLearning, {
+                level: last.level,
+                lesson: last.lesson,
+              })}
             </Link>
           ) : (
             <Link
               href="/belajar/1/1"
               className="rounded-full bg-white px-5 py-2.5 font-semibold text-red-700 hover:bg-amber-100"
             >
-              ▶ Mulai belajar — HSK 1, Pelajaran 1
+              {t.home.startLearning}
             </Link>
           )}
           <Link
             href="/kamus"
             className="rounded-full border border-white/60 px-5 py-2.5 font-semibold text-white hover:bg-white/10"
           >
-            Buka Kamus
+            {t.home.openDictionary}
           </Link>
         </div>
       </section>
 
+      {isGuestProgress && (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-stone-700">
+          <p className="font-bold text-stone-900">
+            {lang === "en" ? "Guest mode" : "Mode tamu"}
+          </p>
+          <p className="mt-1">{t.login.guestNote}</p>
+          <Link href="/login" className="mt-2 inline-block font-semibold text-red-700 hover:underline">
+            {t.profil.signInToSave} →
+          </Link>
+        </section>
+      )}
+
       <section>
-        <h2 className="text-xl font-bold text-stone-900">Ringkasan progresmu</h2>
+        <h2 className="text-xl font-bold text-stone-900">{t.home.progressSummary}</h2>
         {loaded ? (
           <>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-2xl border border-red-100 bg-white p-4">
                 <div className="text-2xl font-extrabold text-red-700">{memorizedCount}</div>
-                <div className="text-sm text-stone-600">kata ditandai hafal</div>
-                <div className="text-xs text-stone-400">dari {VOCAB.length} kata</div>
+                <div className="text-sm text-stone-600">{t.home.wordsMemorized}</div>
+                <div className="text-xs text-stone-400">
+                  {fmt(t.home.ofWords, { total: VOCAB.length.toLocaleString(lang === "id" ? "id-ID" : "en-US") })}
+                </div>
               </div>
               <div className="rounded-2xl border border-red-100 bg-white p-4">
                 <div className="text-2xl font-extrabold text-red-700">{lessonsDone}</div>
-                <div className="text-sm text-stone-600">pelajaran selesai</div>
+                <div className="text-sm text-stone-600">{t.home.lessonsDone}</div>
               </div>
               <div className="rounded-2xl border border-red-100 bg-white p-4">
                 <div className="text-2xl font-extrabold text-red-700">
                   {bestOverall > 0 ? `${bestOverall}/10` : "—"}
                 </div>
-                <div className="text-sm text-stone-600">skor latihan terbaik</div>
+                <div className="text-sm text-stone-600">{t.home.bestPracticeScore}</div>
               </div>
               <div className="rounded-2xl border border-red-100 bg-white p-4">
                 <div className="text-2xl font-extrabold text-red-700">
                   {progress.pronunciationHistory.length}
                 </div>
-                <div className="text-sm text-stone-600">sesi pelafalan</div>
+                <div className="text-sm text-stone-600">{t.home.pronunciationSessions}</div>
               </div>
             </div>
             <div className="mt-4 space-y-3">
@@ -103,7 +118,7 @@ export default function Home() {
                       />
                     </div>
                     <span className="w-24 shrink-0 text-right text-xs text-stone-500">
-                      {done}/{total} kata · {pct}%
+                      {done}/{total} {t.common.words} · {pct}%
                     </span>
                   </div>
                 );
@@ -111,12 +126,12 @@ export default function Home() {
             </div>
           </>
         ) : (
-          <p className="mt-3 text-sm text-stone-500">Memuat progres…</p>
+          <p className="mt-3 text-sm text-stone-500">{t.home.loadingProgress}</p>
         )}
       </section>
 
       <section>
-        <h2 className="text-xl font-bold text-stone-900">Pilih level HSK</h2>
+        <h2 className="text-xl font-bold text-stone-900">{t.home.chooseLevel}</h2>
         <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {LEVELS.map((lv) => (
             <Link
@@ -126,17 +141,23 @@ export default function Home() {
             >
               <div className="flex items-baseline justify-between">
                 <span className="text-2xl font-extrabold text-red-700">{lv.title}</span>
-                <span className="text-sm font-semibold text-amber-600">{lv.count} kata</span>
+                <span className="text-sm font-semibold text-amber-600">
+                  {lv.count} {t.common.words}
+                </span>
               </div>
-              <p className="mt-2 text-sm text-stone-600">{lv.desc}</p>
+              <p className="mt-2 text-sm text-stone-600">{levelDesc(lv, lang)}</p>
               <p className="mt-1 text-sm text-stone-500">
-                <span className="font-medium text-stone-700">Target:</span> {lv.target}
+                <span className="font-medium text-stone-700">{t.home.target}</span>{" "}
+                {levelTarget(lv, lang)}
               </p>
               <p className="mt-2 text-xs text-stone-400">
-                Kumulatif: {lv.cumulative} kata · {Math.ceil(lv.count / 20)} pelajaran
+                {fmt(t.home.cumulative, {
+                  total: lv.cumulative,
+                  n: Math.ceil(lv.count / 20),
+                })}
               </p>
               <span className="mt-3 inline-block text-sm font-semibold text-red-700 group-hover:underline">
-                Mulai belajar →
+                {t.home.startLearningLink}
               </span>
             </Link>
           ))}
@@ -144,12 +165,9 @@ export default function Home() {
       </section>
 
       <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
-        <h2 className="text-lg font-bold text-stone-900">Tentang HSK 3.0</h2>
+        <h2 className="text-lg font-bold text-stone-900">{t.home.aboutHsk}</h2>
         <p className="mt-2 text-sm leading-relaxed text-stone-700">
-          Standar terbaru HSK punya 9 level (bukan 6); level 7–9 diujikan dalam
-          satu ujian gabungan, dan ujian perdana standar baru digelar 13 Desember
-          2026. Ruang ini memakai daftar HSK 1–6 yang dipakai kebanyakan aplikasi
-          belajar — sekitar 96% katanya tetap dipakai di silabus baru.
+          {t.home.aboutHskText}
         </p>
       </section>
     </div>

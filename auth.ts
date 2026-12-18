@@ -14,10 +14,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
   callbacks: {
-    // Dipakai proxy.ts: semua halaman belajar wajib login.
+    // Dipakai proxy.ts: halaman belajar boleh diakses user Google
+    // (sesi Auth.js) ATAU tamu (cookie nihao-guest).
     // /login dan /api/auth sudah dikecualikan di matcher proxy.
-    authorized({ auth }) {
-      return !!auth;
+    // /api/progress dan /api/profile/avatar tetap memeriksa sesi
+    // Google sendiri di route handler-nya — tamu tidak bisa menulis
+    // ke Blob progres siapa pun.
+    authorized({ auth, request }) {
+      if (auth) return true;
+      return !!request.cookies.get("nihao-guest")?.value;
     },
     async jwt({ token, account, profile }) {
       // google-sub dipakai sebagai kunci file progres di Blob
