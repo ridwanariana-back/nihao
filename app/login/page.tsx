@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { useGuest } from "@/lib/guest";
 import { LanguageSwitch, useLang } from "@/lib/i18n";
@@ -9,15 +8,33 @@ import { LanguageSwitch, useLang } from "@/lib/i18n";
 export default function LoginPage() {
   const { t } = useLang();
   const { enterGuest } = useGuest();
-  const router = useRouter();
   const [guestLoading, setGuestLoading] = useState(false);
+  const [guestError, setGuestError] = useState(false);
 
   function continueAsGuest() {
     if (guestLoading) return;
     setGuestLoading(true);
-    enterGuest();
-    router.push("/");
-    router.refresh();
+    setGuestError(false);
+    try {
+      // Set cookie nihao-guest secara sinkron (document.cookie).
+      enterGuest();
+    } catch {
+      setGuestLoading(false);
+      setGuestError(true);
+      return;
+    }
+    // Navigasi penuh (bukan router.push + router.refresh): refresh() yang
+    // dipanggil tepat setelah push() membatalkan navigasi klien yang masih
+    // berjalan — itulah yang membuat klik pertama macet dengan spinner
+    // selamanya (komponen /login tidak pernah ter-unmount, jadi tombol
+    // tetap disabled). Full reload selalu dibaca proxy dengan cookie
+    // yang baru diset, jadi masuk Beranda dalam <2 detik.
+    window.location.assign("/");
+    // Pengaman: kalau navigasi entah kenapa tidak terjadi, kembalikan tombol.
+    window.setTimeout(() => {
+      setGuestLoading(false);
+      setGuestError(true);
+    }, 3000);
   }
 
   return (
@@ -62,8 +79,13 @@ export default function LoginPage() {
             aria-hidden
           />
         )}
-        {t.login.continueGuest}
+        {guestLoading ? t.login.enteringGuest : t.login.continueGuest}
       </button>
+      {guestError && (
+        <p role="alert" className="mt-3 text-sm font-medium text-red-600">
+          {t.login.guestFailed}
+        </p>
+      )}
       <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left text-xs leading-relaxed text-stone-600">
         <p>{t.login.guestNote}</p>
         <p className="mt-2">{t.login.guestInvite}</p>

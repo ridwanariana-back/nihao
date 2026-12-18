@@ -69,6 +69,8 @@ const dict = {
       desc: "Learn Mandarin HSK 1–6 — 4,991 words, dictionary, flashcards, practice questions, and pronunciation training. Sign in with Google to save your learning progress.",
       signInGoogle: "Sign in with Google",
       continueGuest: "Continue as Guest",
+      enteringGuest: "Entering as Guest…",
+      guestFailed: "Couldn't start Guest mode — please tap again.",
       syncedNote: "Your progress is saved to your account and synced across all your devices.",
       guestNote:
         "Guest progress is saved only on this device (in this browser). It is not stored on the server and will be lost if you switch devices or clear browser data.",
@@ -351,6 +353,8 @@ const dict = {
       desc: "Belajar Bahasa Mandarin HSK 1–6 — 4.991 kata, kamus, flashcard, latihan soal, dan latihan pelafalan. Masuk dengan akun Google untuk menyimpan progres belajarmu.",
       signInGoogle: "Masuk dengan Google",
       continueGuest: "Lanjutkan sebagai Tamu",
+      enteringGuest: "Masuk sebagai Tamu…",
+      guestFailed: "Gagal masuk sebagai Tamu — ketuk lagi ya.",
       syncedNote: "Progres belajar disimpan di akunmu dan tersinkron di semua perangkat.",
       guestNote:
         "Progres tamu hanya tersimpan di perangkat ini (di browser ini). Progres tidak tersimpan di server dan akan hilang kalau ganti perangkat atau hapus data browser.",

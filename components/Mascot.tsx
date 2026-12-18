@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useProgress } from "@/lib/progress";
@@ -36,13 +36,14 @@ export function MascotSvg({ className }: { className?: string }) {
       <ellipse cx="60" cy="100" rx="18" ry="11" fill="#FDE68A" opacity="0.85" />
       {/* lengan kiri (diam) */}
       <ellipse cx="30" cy="92" rx="8" ry="12" fill="#C2410C" transform="rotate(20 30 92)" />
-      {/* lengan kanan (melambai) */}
+      {/* lengan kanan (melambai) — pose terangkat di samping kepala,
+          jadi tangan yang melambai terlihat jelas bahkan di screenshot diam. */}
       <g className="mascot-wave-arm">
-        <ellipse cx="92" cy="86" rx="8" ry="13" fill="#C2410C" transform="rotate(-18 92 86)" />
-        <circle cx="97" cy="72" r="7" fill="#FDE68A" />
-        <circle cx="94" cy="68" r="1.6" fill="#92400E" />
-        <circle cx="99" cy="67" r="1.6" fill="#92400E" />
-        <circle cx="96" cy="71" r="1.6" fill="#92400E" />
+        <ellipse cx="92" cy="84" rx="8" ry="13" fill="#C2410C" transform="rotate(-32 92 84)" />
+        <circle cx="99" cy="64" r="7.5" fill="#FDE68A" />
+        <circle cx="96" cy="60" r="1.6" fill="#92400E" />
+        <circle cx="101" cy="59" r="1.6" fill="#92400E" />
+        <circle cx="98" cy="63" r="1.6" fill="#92400E" />
       </g>
       {/* telinga */}
       <path d="M32 34 Q26 12 44 20 Q50 34 40 40 Z" fill="#9A3412" />
@@ -89,6 +90,20 @@ export default function Mascot() {
   const { isGuest, guestName } = useGuest();
   const { t } = useLang();
   const [open, setOpen] = useState(false);
+
+  // Bubble HARUS tertutup saat sampai di halaman login (mis. setelah
+  // logout) — sebelumnya bubble tetap terbuka karena komponen Mascot
+  // hidup di layout dan tidak ter-unmount saat pindah halaman.
+  useEffect(() => {
+    if (pathname === "/login") setOpen(false);
+  }, [pathname]);
+
+  // Header mengirim event ini saat tombol Keluar diklik.
+  useEffect(() => {
+    const close = () => setOpen(false);
+    window.addEventListener("nihao:logout", close);
+    return () => window.removeEventListener("nihao:logout", close);
+  }, []);
 
   const name =
     progress.displayName ||
@@ -137,7 +152,7 @@ export default function Mascot() {
         aria-expanded={open}
         className="relative h-20 w-20 rounded-full bg-white shadow-lg ring-2 ring-amber-400 transition hover:scale-105 hover:shadow-xl sm:h-24 sm:w-24"
       >
-        <MascotSvg className="h-full w-full" />
+        <MascotSvg className="mascot-bob h-full w-full" />
         {!open && (
           <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
