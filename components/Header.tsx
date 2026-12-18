@@ -36,15 +36,21 @@ export default function Header() {
 
   async function handleLogout() {
     if (loggingOut) return;
+    // PENTING (perbaikan visibilitas v2.1): overlay "Logging out..." HARUS
+    // sempat TERLIHAT manusia. Tes live 2026-12-18 menunjukkan overlay
+    // tidak pernah terlihat karena signOut() selesai dalam puluhan ms lalu
+    // redirect langsung menelan overlay sebelum sempat ter-paint. Karena
+    // itu redirect DITAHAN sampai overlay tampil minimal 1100 ms.
+    const startedAt = Date.now();
     setLoggingOut(true);
     // Tutup bubble maskot segera (Mascot mendengarkan event ini, dan juga
     // menutup sendiri saat pathname menjadi /login).
     window.dispatchEvent(new CustomEvent("nihao:logout"));
-    // Pengaman: apa pun yang terjadi, paksa pindah ke /login < 4 detik —
+    // Pengaman: apa pun yang terjadi, paksa pindah ke /login < 3,5 detik —
     // jangan pernah menggantung di header tanpa tombol seperti sebelumnya.
     const force = window.setTimeout(() => {
       window.location.assign("/login");
-    }, 4000);
+    }, 3500);
     try {
       // Hapus sesi tamu dulu: exitGuest() membuat signedIn=false sehingga
       // blok nav + tombol Keluar ikut ter-unmount — karena itulah spinner
@@ -64,6 +70,12 @@ export default function Header() {
     } catch {
       // Abaikan — tetap paksa redirect di finally.
     } finally {
+      // TAHAN overlay sampai minimal 1100 ms sejak klik, walau signOut
+      // sudah selesai jauh lebih cepat. Total sampai /login ~1,1–1,5 detik.
+      const wait = Math.max(0, 1100 - (Date.now() - startedAt));
+      if (wait > 0) {
+        await new Promise((resolve) => setTimeout(resolve, wait));
+      }
       window.clearTimeout(force);
       // Navigasi penuh, bukan router.push + router.refresh: refresh()
       // tepat setelah push() bisa membatalkan navigasi klien (penyebab
@@ -153,6 +165,7 @@ export default function Header() {
           redirect ke /login selesai. */}
       {loggingOut && (
         <div
+          data-testid="logout-overlay"
           className="fixed inset-0 z-[100] flex items-center justify-center bg-white/80 backdrop-blur-sm"
           role="status"
           aria-live="polite"

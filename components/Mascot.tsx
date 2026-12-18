@@ -36,8 +36,10 @@ export function MascotSvg({ className }: { className?: string }) {
       <ellipse cx="60" cy="100" rx="18" ry="11" fill="#FDE68A" opacity="0.85" />
       {/* lengan kiri (diam) */}
       <ellipse cx="30" cy="92" rx="8" ry="12" fill="#C2410C" transform="rotate(20 30 92)" />
-      {/* lengan kanan (melambai) — pose terangkat di samping kepala,
-          jadi tangan yang melambai terlihat jelas bahkan di screenshot diam. */}
+      {/* lengan kanan (melambai) — animasi mascot-wave di globals.css:
+          saat istirahat tangan MENURUN (rotate +38°), saat melambai
+          tangan terangkat tinggi di atas kepala dengan ayunan besar
+          (-58°/+28°), jadi pose diam dan pose melambai jelas berbeda. */}
       <g className="mascot-wave-arm">
         <ellipse cx="92" cy="84" rx="8" ry="13" fill="#C2410C" transform="rotate(-32 92 84)" />
         <circle cx="99" cy="64" r="7.5" fill="#FDE68A" />
