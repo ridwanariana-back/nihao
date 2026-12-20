@@ -18,53 +18,9 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* Maskot Hong: lambaian tangan yang JELAS terlihat.
-   Tes live 2026-12-18 07:55–07:58: tangan memang sudah terangkat, tapi
-   lambaian besar yang berulang TIDAK bisa dikonfirmasi dari stills
-   selama >15 detik — gerakannya terlalu halus/cepat. Penyebab: pose
-   diam tangan SUDAH terangkat (rotate 0), jadi stills saat melambai
-   dan saat diam tampak sama; ayunan hanya -42°/+16° dalam siklus
-   3,2 detik. Perbaikan v2.1: siklus DIPERLAMBAT ke 5 detik, ayunan
-   DIPERBESAR ke -58°/+28° (rentang ~86°), dan pose DIAM kini tangan
-   MENURUN jelas (rotate +38°, menjulur ke samping bawah) — jadi
-   screenshot yang diambil berselang 2–3 detik PASTI menangkap pose
-   yang berbeda: tangan di atas kepala saat melambai vs tangan di
-   bawah saat istirahat. Jendela melambai ~2,4 detik tiap siklus. */
-.mascot-wave-arm {
-  transform-box: fill-box;
-  transform-origin: 25% 85%;
-  animation: mascot-wave 5s ease-in-out infinite;
-}
-
-@keyframes mascot-wave {
-  0%,
-  60%,
-  100% {
-    transform: rotate(38deg);
-  }
-  8% {
-    transform: rotate(-58deg);
-  }
-  16% {
-    transform: rotate(28deg);
-  }
-  24% {
-    transform: rotate(-58deg);
-  }
-  32% {
-    transform: rotate(28deg);
-  }
-  40% {
-    transform: rotate(-58deg);
-  }
-  48% {
-    transform: rotate(28deg);
-  }
-}
-
-/* Anggukan badan halus mengikuti irama lambaian, supaya geraknya
-   terlihat bahkan di antara dua lambaian — kini lebih besar dan
-   selaras dengan siklus 5 detik. */
+/* Maskot Hong (gambar GIF kiriman salbi, 2026-12-20): GIF-nya sendiri
+   sudah beranimasi (bendera berkibar), jadi animasi lambaian lama
+   tidak dipakai lagi — hanya anggukan naik-turun lembut di bawah ini. */
 .mascot-bob {
   transform-box: fill-box;
   transform-origin: 50% 100%;
